@@ -1,0 +1,15 @@
+{
+  "appium_url": "http://127.0.0.1:4723",
+  "udid": "",
+  "package": "",
+  "cases": [
+    {
+      "id": 1,
+      "case_name": "App进入在职确认页",
+      "precondition_name": "测试账号已登录且有待确认事项",
+      "action_name": "打开待确认事项",
+      "expected_name": "展示对应员工的在职确认内容",
+      "priority": "L0"
+    }
+  ]
+}

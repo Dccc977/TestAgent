@@ -1,0 +1,2294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>质量工作台 · AI QA</title>
+<style>
+:root {
+  color-scheme: light;
+  --canvas: #f5f5f7;
+  --surface: #fff;
+  --ink: #1d1d1f;
+  --muted: #5c5c64;
+  --line: #d7d7dd;
+  --line-soft: #eaeaec;
+  --accent: #0066cc;
+  --accent-hover: #0054aa;
+  --accent-soft: #e8f2ff;
+  --green: #21623a;
+  --green-soft: #e8f5ec;
+  --shadow: 0 2px 12px rgba(30, 30, 35, .035);
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--accent); }
+:focus-visible { outline: 3px solid #4397eb; outline-offset: 3px; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .52; cursor: not-allowed; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(250, 250, 252, .9);
+  border-bottom: 1px solid var(--line-soft);
+  backdrop-filter: saturate(160%) blur(20px);
+}
+.topbar-inner { max-width: 1312px; height: 58px; margin: auto; padding: 0 36px; display: flex; align-items: center; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; letter-spacing: -.025em; }
+.brand-mark {
+  display: grid; place-items: center; width: 27px; height: 27px; border-radius: 9px;
+  color: #fff; background: linear-gradient(150deg, #439cfa, #005ab9); font-size: 15px;
+}
+.shell { max-width: 1312px; margin: auto; padding: 38px 36px 60px; display: grid; grid-template-columns: 192px minmax(0, 1fr); gap: 40px; }
+.sidebar { position: sticky; top: 88px; align-self: start; min-width: 0; }
+.sidebar-title { padding-left: 13px; margin: 0 0 9px; font-size: 12px; font-weight: 650; color: var(--muted); }
+.side-nav { display: grid; gap: 4px; }
+.side-nav a { border-radius: 10px; padding: 8px 13px; color: #404047; font-size: 14px; font-weight: 550; }
+.side-nav a:hover { background: #ebebef; }
+.side-nav a[aria-current="location"] { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+
+.content { min-width: 0; }
+.page-heading { margin: 0 0 29px; }
+h1 { margin: 0 0 8px; font-size: clamp(33px, 5vw, 49px); line-height: 1.12; letter-spacing: -.045em; }
+.page-heading p { margin: 0; color: var(--muted); font-size: 16px; }
+.panel { margin: 0 0 24px; background: var(--surface); border: 1px solid var(--line-soft); border-radius: 23px; box-shadow: var(--shadow); }
+.panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 25px 29px 0; }
+.panel-head h2 { font-size: 24px; line-height: 1.3; letter-spacing: -.03em; margin: 0; }
+.panel-head p { margin: 5px 0 0; color: var(--muted); font-size: 14px; }
+.panel-body { padding: 23px 29px 29px; }
+.tag { align-self: center; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.workflow-group + .workflow-group { border-top: 1px solid var(--line-soft); margin-top: 26px; padding-top: 23px; }
+.workflow-group h3, .workflow-group > summary { font-size: 16px; font-weight: 680; margin: 0 0 12px; }
+summary { cursor: pointer; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 18px; }
+.field { min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+label { display: block; font-weight: 600; font-size: 13px; margin: 0 0 6px; }
+input, select, textarea {
+  display: block; width: 100%; min-height: 40px; padding: 8px 11px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--surface); color: var(--ink);
+}
+textarea { resize: vertical; }
+.checkbox-field { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; line-height: 1.5; cursor: pointer; }
+input[type="checkbox"] { display: inline-block; flex: 0 0 auto; width: 16px; height: 16px; min-height: 0; padding: 0; margin: 0; vertical-align: middle; accent-color: var(--accent); }
+textarea[readonly] { background: #fafafd; }
+input::placeholder, textarea::placeholder { color: #707078; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: 2px solid #b9d8fa; outline-offset: 0; }
+.help { color: var(--muted); font-size: 13px; margin: 7px 0 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.btn, table button {
+  min-height: 36px; padding: 6px 14px; border: 1px solid transparent; border-radius: 999px;
+  background: #eeeef2; color: var(--ink); font-size: 13px; font-weight: 650;
+}
+.btn:hover, table button:hover { background: #e4e4ea; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); color: #fff; }
+.btn-outline { background: var(--accent-soft); color: var(--accent); }
+.btn-outline:hover { background: #dcecff; }
+.connection-action { margin-top: 10px; }
+.login-controls a:not([hidden]) { display: inline-flex; align-items: center; }
+.status-pill { display: inline-block; margin: 10px 0 0; padding: 4px 10px; border-radius: 999px; background: #eeeef2; color: var(--muted); font-size: 12px; font-weight: 600; }
+.status-pill.is-ready, .credential-status.is-ready { background: var(--green-soft); color: var(--green); }
+
+.settings-list { border: 1px solid var(--line-soft); border-radius: 15px; background: #fafafd; }
+.credential-row { padding: 12px 15px; }
+.credential-row + .credential-row { border-top: 1px solid var(--line-soft); }
+.credential-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.credential-heading h4 { font-size: 14px; font-weight: 650; margin: 0; }
+.credential-status { background: #eeeef2; color: var(--muted); border-radius: 999px; padding: 3px 9px; font-size: 12px; white-space: nowrap; }
+.credential-editor { margin-top: 4px; }
+.credential-editor summary { color: var(--accent); font-size: 13px; font-weight: 550; }
+.credential-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 9px; }
+.credential-form input { flex: 1 1 210px; }
+.credential-feedback:empty { display: none; }
+.subheading { margin-top: 15px !important; }
+.optional-fields textarea { margin-top: 8px; }
+#sync-status:empty, #sync-summary:empty { display: none; }
+#workflow-model-status:empty { display: none; }
+
+.callout, .flash { background: var(--accent-soft); color: #174e85; padding: 11px 14px; border-radius: 12px; font-size: 13px; }
+.callout { display: flex; gap: 12px; margin: 0 0 16px; }
+.callout strong { white-space: nowrap; }
+.flash { position: sticky; top: 68px; z-index: 5; margin: 0 0 16px; white-space: pre-wrap; }
+.flash:empty { display: none; }
+.table-wrap { overflow-x: auto; margin-top: 10px; }
+table { width: 100%; border-collapse: collapse; min-width: 525px; }
+th, td { border-bottom: 1px solid var(--line-soft); padding: 10px 15px; text-align: left; }
+th { background: #f7f7fa; color: var(--muted); font-size: 12px; font-weight: 650; }
+tr:last-child td { border-bottom: 0; }
+#tasks-panel .table-wrap { margin: 16px 0 10px; }
+table button { min-height: 28px; padding: 3px 9px; margin: 2px; }
+.empty-row { text-align: center; color: var(--muted); padding: 20px; }
+.state-badge, .review-label {
+  display: inline-flex; border-radius: 999px; padding: 2px 8px; background: #eeeef2;
+  color: var(--muted); font-size: 12px; font-weight: 650; white-space: nowrap;
+}
+.state-badge[data-state="SUCCEEDED"], .review-label.confirmed { background: var(--green-soft); color: var(--green); }
+.state-badge[data-state="FAILED"], .review-label.missing { background: #fcebec; color: #9d2b31; }
+.state-badge[data-state="RUNNING"], .state-badge[data-state="PENDING"], .review-label.disputed { background: #fff3db; color: #765000; }
+.review-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin: 14px 0; }
+.review-stat { border-radius: 12px; padding: 12px; background: var(--canvas); }
+.review-stat strong { display: block; font-size: 20px; }
+.review-stat span, .review-models, .evidence-source { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.review-result, .evidence-result { border-top: 1px solid var(--line-soft); margin-top: 20px; padding-top: 16px; }
+.review-item { border: 1px solid var(--line-soft); border-radius: 13px; padding: 14px; margin: 10px 0; }
+.review-item-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.review-item h4, .review-item p { margin: 5px 0; font-size: 14px; }
+.review-report { padding: clamp(18px, 4vw, 30px); border: 1px solid var(--line-soft); border-radius: 18px; }
+.review-report + .review-report { margin-top: 24px; }
+.review-report h3 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+.review-report .review-report-meta { margin: 10px 0 0; color: var(--muted); line-height: 1.65; }
+.review-report .review-stats { gap: 12px; margin: 22px 0; }
+.review-report .review-stat { padding: 14px 16px; }
+.review-report .review-item { padding: clamp(16px, 3vw, 22px); margin: 0; }
+.review-report .review-item + .review-item { margin-top: 16px; }
+.review-report .review-item h4 { margin: 0; font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; }
+.review-report .review-item-head { margin-top: 10px; }
+.review-fields { display: grid; gap: 14px; margin: 18px 0 0; }
+.review-fields dt { font-weight: 600; font-size: 13px; }
+.review-fields dd { margin: 4px 0 0; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-evidence { margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line-soft); }
+.review-evidence .review-models { margin-top: 14px; line-height: 1.65; }
+#fixed-workflow-results p { overflow-wrap: anywhere; white-space: pre-wrap; }
+.workflow-screenshot { display: block; max-width: 100%; max-height: 560px; margin: 12px 0; object-fit: contain; }
+.review-delivery { margin: 24px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line-soft); }
+.review-delivery ul { margin: 10px 0 0; padding-inline-start: 20px; }
+.review-delivery li + li { margin-top: 8px; }
+.review-report .review-raw { margin-top: 20px; }
+.execution-output, .result-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0 0; }
+.test-data-item { display: flex; flex-wrap: wrap; align-items: start; gap: 8px; margin: 8px 0; }
+.test-data-item input { flex: 1 1 150px; width: auto; }
+.test-data-item textarea { flex: 2 1 220px; width: auto; }
+.execution-queue:empty { display: none; }
+.execution-queue .execution-output { margin: 3px 0 8px; font-size: 13px; }
+.result-panel pre { max-height: 480px; overflow: auto; padding: 15px; border-radius: 12px; background: var(--canvas); font-size: 12px; }
+#detail:not([hidden]) ~ #detail-empty { display: none; }
+.footer { max-width: 1312px; margin: auto; padding: 0 36px 28px; color: var(--muted); font-size: 12px; }
+
+@media (max-width: 840px) {
+  .shell { grid-template-columns: minmax(0, 1fr); padding: 22px 20px 44px; gap: 22px; }
+  .sidebar { position: static; }
+  .sidebar-title { display: none; }
+  .side-nav { display: flex; flex-wrap: wrap; }
+  .side-nav a { padding: 6px 10px; }
+  .topbar-inner, .footer { padding-left: 20px; padding-right: 20px; }
+}
+@media (max-width: 540px) {
+  .shell { padding-right: 14px; padding-left: 14px; }
+  .panel { border-radius: 18px; }
+  .panel-head { padding: 18px 17px 0; }
+  .panel-body { padding: 17px; }
+  .panel-head h2 { font-size: 21px; }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .review-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">Q</span><span>AI QA</span></a>
+  </div>
+</header>
+<div class="shell" id="top">
+  <aside class="sidebar">
+    <div class="sidebar-title">工作区</div>
+    <nav class="side-nav" aria-label="页面导航"><a href="#workspace">配置</a><a href="#workflow-models">流程模型</a><a href="#cases">用例生成</a><a href="#collaboration">Review</a><a href="#app-execution">模拟器执行</a><a href="#ego-execution">Ego 执行</a><a href="#test-knowledge">知识库</a><a href="#tasks-panel">任务列表</a><a href="#results">结果预览</a></nav>
+  </aside>
+  <main class="content">
+    <div class="page-heading"><div><h1>质量工作台</h1><p>管理需求、用例、代码评审和测试执行。</p></div></div>
+    <p id="message" class="flash" role="status" aria-live="polite"></p>
+
+    <section class="panel config-panel" id="workspace">
+      <div class="panel-head"><h2>配置</h2></div>
+      <div class="panel-body">
+        <div class="workflow-group">
+          <h3>登录工作台</h3>
+          <div class="form-grid">
+            <div class="field">
+              <div class="login-controls">
+                <a class="btn btn-primary" id="feishu-login" href="/auth/feishu" hidden>使用飞书企业账号登录</a>
+                <p class="help" id="identity-status"></p>
+              </div>
+              <details id="local-login" hidden>
+              <summary>本机管理员连接</summary>
+              <label for="token">本地管理令牌</label>
+              <input id="token" type="password" autocomplete="off" placeholder="输入本地管理令牌">
+              <button class="btn connection-action" id="connect">连接工作台</button>
+              <p class="help">首次连接后，刷新当前标签页会自动连接。</p>
+              </details>
+              <button class="btn connection-action" id="disconnect" hidden>退出登录</button>
+              <p id="readiness" class="status-pill">尚未登录</p>
+            </div>
+          </div>
+        </div>
+        <div class="workflow-group" id="tms-credentials">
+          <h3>用例平台令牌</h3>
+          <div class="settings-list">
+          <div class="credential-row">
+            <div class="credential-heading"><h4>用例平台个人访问令牌</h4><span class="credential-status" id="tms-config-status">待登录</span></div>
+            <details class="credential-editor" id="tms-editor" hidden>
+              <summary>填写或更新<span class="sr-only"> 用例平台个人访问令牌</span></summary>
+              <form class="credential-form" id="tms-config">
+                <label class="sr-only" for="tms-value">用例平台个人访问令牌</label>
+                <input id="tms-value" type="password" autocomplete="new-password" placeholder="输入用例平台个人访问令牌" required maxlength="4096">
+                <button class="btn btn-primary" type="submit">保存<span class="sr-only"> 用例平台个人访问令牌</span></button>
+              </form>
+            </details>
+            <p class="help credential-feedback" id="tms-feedback" role="status"></p>
+          </div>
+          </div>
+        </div>
+        <div class="workflow-group" id="workflow-models">
+          <h3>流程模型</h3>
+          <div class="form-grid">
+            <div class="field"><label for="magpie-model-generate">用例生成与更新</label><select id="magpie-model-generate" disabled></select></div>
+            <div class="field"><label for="magpie-model-review">Review</label><select id="magpie-model-review" disabled></select></div>
+            <div class="field"><label for="magpie-model-app">模拟器执行</label><select id="magpie-model-app" disabled></select></div>
+            <div class="field"><label for="magpie-model-ego">Ego 执行</label><select id="magpie-model-ego" disabled></select></div>
+          </div>
+          <div class="actions"><button class="btn" id="refresh-magpie-models" hidden>刷新 Magpie 模型</button><button class="btn btn-primary" id="save-workflow-models" disabled>保存模型设置</button></div>
+          <p class="help" id="workflow-model-status" role="status"></p>
+        </div>
+        <details class="workflow-group" id="model-credentials">
+          <summary>模型密钥</summary>
+          <div class="workflow-group">
+            <div class="credential-heading"><h4>Magpie 共享网关</h4><span class="credential-status" id="magpie-config-status">待登录</span></div>
+            <form class="form-grid" id="magpie-config" hidden>
+              <div class="field"><label for="magpie-url">网关地址</label><input id="magpie-url" type="url" placeholder="http://127.0.0.1:3425/v1" required></div>
+              <div class="field"><label for="magpie-key">网关 Key</label><input id="magpie-key" type="password" placeholder="留空保留现有 Key" autocomplete="new-password"></div>
+              <button class="btn btn-primary" type="submit">保存 Magpie 网关</button>
+              <p class="help" id="magpie-feedback" role="status"></p>
+            </form>
+          </div>
+        </details>
+        <details class="workflow-group" id="test-data-settings" hidden>
+          <summary>测试数据配置 <span class="help">TEST</span></summary>
+          <p class="help" id="test-data-adapter"></p>
+          <form id="test-data-form">
+            <div class="field"><label for="test-data-selection">已有配置</label><select id="test-data-selection"><option value="">新建配置</option></select></div>
+            <div class="form-grid">
+              <div class="field"><label for="test-data-name">配置名称</label><input id="test-data-name" required maxlength="160"></div>
+              <div class="field"><label for="test-data-line">产品线</label><input id="test-data-line" list="test-data-lines" required maxlength="160"><datalist id="test-data-lines"></datalist></div>
+              <div class="field"><label for="test-data-story">用例平台需求 ID</label><input id="test-data-story" type="number" min="1" step="1" required></div>
+              <div class="field"><label for="test-data-case">平台用例 ID（选填）</label><input id="test-data-case" type="number" min="1" step="1" placeholder="留空适用于同端需求"></div>
+              <div class="field"><label for="test-data-target">执行端</label><select id="test-data-target"><option value="app">App</option><option value="ego">Web</option></select></div>
+            </div>
+            <div class="workflow-group">
+              <h4>测试数据项</h4>
+              <p class="help">按场景添加数据项，例如账号、订单编号或业务状态。账号填写标识，密码和验证码在登录时输入。</p>
+              <div id="test-data-items"></div>
+              <template id="test-data-item-template">
+                <div class="test-data-item">
+                  <input aria-label="数据项名称" placeholder="数据项名称" maxlength="160" required>
+                  <textarea aria-label="数据项取值" placeholder="取值，每行一条" rows="2" required></textarea>
+                  <button class="btn" type="button" aria-label="移除此数据项">移除</button>
+                </div>
+              </template>
+              <button class="btn" type="button" id="test-data-add-item">添加数据项</button>
+            </div>
+            <div class="workflow-group field">
+              <label for="test-data-changes">允许适配器临时调整（选填）</label>
+              <textarea id="test-data-changes" rows="2" placeholder="填写适配器支持的操作编码，每行一个"></textarea>
+              <p class="help">留空时仅复用数据。配置的编码须与适配器返回的操作一致。</p>
+            </div>
+            <div class="actions">
+              <button class="btn btn-primary" type="submit" id="test-data-save">保存配置</button>
+              <button class="btn" type="button" id="test-data-delete" hidden>删除配置</button>
+            </div>
+          </form>
+          <p class="help" id="test-data-status" role="status"></p>
+        </details>
+        <div class="workflow-group">
+          <h3>项目</h3>
+          <div class="form-grid">
+            <div class="field"><label for="line-select">产品线</label><select id="line-select"></select></div>
+            <div class="field"><label for="repo-select">代码仓库</label><select id="repo-select"></select></div>
+          </div>
+        </div>
+        <div class="workflow-group">
+          <h3>迭代</h3>
+          <div class="form-grid">
+            <div class="field"><label for="iteration">代码核对迭代</label><input id="iteration" value="latest" placeholder="latest 或 20270115"></div>
+            <div class="field"><label for="sync-iteration-search">搜索用例平台迭代</label><input id="sync-iteration-search" placeholder="例如 DEMO-20270115"></div>
+            <div class="field"><label for="sync-iteration">用例迭代（生成、同步与执行）</label><select id="sync-iteration"><option value="">先查找迭代</option></select></div>
+          </div>
+          <div class="actions"><button class="btn" id="sync-load-iterations">查找用例平台迭代</button></div>
+        </div>
+        <div class="workflow-group">
+          <h3>产品文档</h3>
+          <div class="form-grid">
+            <div class="field full"><label for="sync-doc">迭代需求文档 · 批量生成与更新</label><input id="sync-doc" placeholder="飞书 Wiki 或文档链接"></div>
+          </div>
+          <div id="batch-case-generation">
+            <label class="checkbox-field"><input type="checkbox" id="generate-iteration-assets"> 同时解析图片和原型附件</label>
+            <div class="actions"><button class="btn btn-primary" id="generate-iteration" disabled>批量生成用例并写入用例平台</button></div>
+            <p class="help" id="generate-iteration-status" role="status"></p>
+            <div id="generate-iteration-tasks" hidden><h4>用例任务</h4><ul></ul></div>
+            <div id="generate-iteration-unmatched" hidden><h4>未匹配或已跳过</h4><ul></ul></div>
+          </div>
+          <div class="workflow-group" id="case-generation">
+            <div class="form-grid">
+              <div class="field full"><label for="doc">飞书单条需求文档 · 生成用例</label><input id="doc" required placeholder="飞书 Wiki 或文档链接"></div>
+            </div>
+            <p class="help">按上方选中的用例迭代和文档标题，自动匹配用例平台需求和目录。</p>
+            <div class="actions"><button class="btn btn-primary" id="create" disabled>生成用例并写入用例平台</button></div>
+            <p class="help" id="generate-destination"></p>
+            <p class="help" id="generate-status" role="status"></p>
+          </div>
+        </div>
+        <div class="workflow-group" id="qa-scan">
+          <h3>QA 测试节点扫描</h3>
+          <p class="help">扫描上方选中的用例迭代。设置日期后，从北京时间当天 00:00 起每 5 分钟扫描一次。</p>
+          <div class="form-grid">
+            <div class="field"><label for="qa-scan-date">定时扫描启动日期</label><input type="date" id="qa-scan-date"></div>
+          </div>
+          <div class="actions">
+            <button class="btn" id="qa-scan-save" disabled>保存启动日期</button>
+            <button class="btn" id="qa-scan-stop" disabled>停止定时扫描</button>
+            <button class="btn btn-primary" id="qa-scan-now" disabled>立即扫描</button>
+          </div>
+          <p class="help" id="qa-scan-schedule" role="status">选择用例迭代后可扫描</p>
+          <p class="help" id="qa-scan-result" role="status"></p>
+          <ul id="qa-scan-stories" hidden></ul>
+        </div>
+        <details class="workflow-group" id="project-schedule">
+          <summary>需求测试排期</summary>
+          <p class="help">读取完整迭代，按需求大小建议人天。QA按提测时间穿插，已过QA跳过。修改估分或提测日期后重新预览。</p>
+          <div class="form-grid">
+            <div class="field full"><label for="schedule-url">飞书项目视图</label><input id="schedule-url" placeholder="https://project.feishu.cn/空间/storyView/视图ID"></div>
+            <div class="field"><label for="schedule-iteration">飞书迭代ID</label><input id="schedule-iteration" type="number" min="1"></div>
+            <div class="field"><label for="schedule-label">视图中的迭代标签</label><input id="schedule-label" placeholder="例如1221"></div>
+            <div class="field"><label for="schedule-start">开始日期</label><input id="schedule-start" type="date"></div>
+            <div class="field"><label for="schedule-end">结束日期</label><input id="schedule-end" type="date"></div>
+            <div class="field"><label for="schedule-review">统一评审日期（0人天）</label><input id="schedule-review" type="date"></div>
+            <div class="field"><label for="schedule-person">从编写节点移除人员（选填）</label><input id="schedule-person"></div>
+          </div>
+          <label class="checkbox-field"><input id="schedule-linked" type="checkbox">接受移除角色成员时，评审、发版等关联节点同步变化</label>
+          <div class="actions"><button class="btn" id="schedule-preview">读取并预览 / 重排</button><button class="btn btn-primary" id="schedule-apply" disabled>保存到飞书</button></div>
+          <p class="help" id="schedule-status" role="status"></p>
+          <div class="table-wrap"><table><thead><tr><th>需求</th><th>估分依据</th><th>编写人天</th><th>QA人天</th><th>提测日期</th><th>QA排期</th></tr></thead><tbody id="schedule-rows"></tbody></table></div>
+        </details>
+        <details class="workflow-group" id="advanced-settings">
+          <summary>高级设置</summary>
+          <div class="workflow-group" id="catalog-maintenance" hidden>
+            <h3>维护产品线</h3>
+            <input id="line-key" type="hidden">
+            <div class="form-grid">
+              <div class="field"><label for="line-name">产品线名称</label><input id="line-name" placeholder="示例产品线"></div>
+              <div class="field"><label for="root">飞书迭代目录</label><input id="root" placeholder="飞书 Wiki 链接"></div>
+            </div>
+            <div class="actions"><button class="btn" id="new-line">新增产品线</button><button class="btn" id="save-line">保存产品线</button></div>
+            <h3 class="subheading">维护代码仓库</h3>
+            <div class="form-grid">
+              <div class="field"><label for="repo-name">仓库名称</label><input id="repo-name" placeholder="demo-api"></div>
+              <div class="field"><label for="repo-url">Git 地址</label><input id="repo-url" placeholder="https://.../repo.git"></div>
+              <div class="field full"><label for="repo-path">本地路径（选填）</label><input id="repo-path" placeholder="留空时通过 Git 地址读取分支"></div>
+              <div class="field"><label for="repo-review-role">Review 通知归属</label><select id="repo-review-role"><option value="">不发送</option><option value="frontend">前端</option><option value="backend">后端</option></select></div>
+              <div class="field"><label for="repo-review-emails">负责人飞书邮箱</label><input id="repo-review-emails" placeholder="多个邮箱用逗号分隔"><p class="help">仓库 Review 完成后自动私信。</p></div>
+              <div class="field"><label for="repo-review-qa-emails">接口 Review 测试收件人</label><input id="repo-review-qa-emails" placeholder="测试人员飞书邮箱，多个用逗号分隔"></div>
+            </div>
+            <div class="actions"><button class="btn" id="new-repo">新增仓库</button><button class="btn" id="save-repo">保存仓库</button></div>
+          </div>
+          <div class="workflow-group">
+            <h3>任务选项</h3>
+            <div class="form-grid">
+              <div class="field"><label for="ref">Git 引用</label><input id="ref" value="HEAD"></div>
+              <div class="field"><label for="branch-iteration">代码分支日期（选填）</label><input id="branch-iteration" placeholder="分支日期与迭代日期不同时填写"></div>
+              <div class="field"><label for="design">飞书设计文档 · 创建任务</label><input id="design" placeholder="选填，多个链接用逗号分隔"></div>
+              <div class="field"><label for="review-design">飞书设计文档 · 协作 Review</label><input id="review-design" placeholder="选填，多个链接用逗号分隔"></div>
+            </div>
+          </div>
+          <div class="workflow-group">
+<details id="reading"><summary>迭代读取配置</summary><p class="help">保存迭代读取范围，当前为手动检查。</p><div class="actions"><button class="btn btn-outline" id="watch">保存迭代读取配置</button></div>
+      <div class="table-wrap"><table><thead><tr><th>迭代</th><th>最近文档</th><th>状态</th><th>操作</th></tr></thead><tbody id="watches"><tr><td class="empty-row" colspan="4">输入访问令牌后加载配置</td></tr></tbody></table></div>
+</details>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="panel" id="cases">
+      <div class="panel-head"><h2>用例生成</h2></div>
+      <div class="panel-body">
+        <div class="workflow-group">
+          <div class="actions"><a class="btn" href="#batch-case-generation">前往批量生成</a><button class="btn" id="refresh">刷新任务列表</button></div>
+        </div>
+        <div class="workflow-group" id="requirement-updates">
+          <h3>检查需求更新并同步用例</h3>
+          <details class="optional-fields">
+            <summary>产品已确认规则（选填）</summary>
+            <label class="sr-only" for="sync-confirmed">产品已确认规则</label>
+            <textarea id="sync-confirmed" rows="5" placeholder="补充产品已确认、尚未写入需求文档的规则"></textarea>
+          </details>
+        <div class="actions"><button class="btn btn-primary" id="sync-check">检查需求更新并同步用例平台</button></div>
+        <p id="sync-status" class="help" role="status" aria-live="polite"></p>
+        <div id="sync-summary" class="help"></div>
+        <label for="sync-questions">产品待确认点</label>
+        <textarea id="sync-questions" rows="4" readonly></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="collaboration">
+      <div class="panel-head"><h2>Review</h2></div>
+      <div class="panel-body">
+        <div class="workflow-group" id="iteration-workspace">
+          <h3>核对需求与提交</h3>
+          <p class="help">QA 扫描后会自动核对产品线下所有配置仓库，匹配结果会显示在待审查需求中。</p><div class="actions"><button class="btn" id="preflight">验证读取</button><button class="btn btn-primary" id="iteration-review">核对需求与提交</button></div>
+        </div>
+        <div class="workflow-group">
+          <h3>需求与设计评审</h3>
+          <p class="help">使用配置中的任务文档和选中的仓库创建评审任务。</p>
+          <div class="field"><label for="review-project">评审任务目录 ID</label><input id="review-project"></div>
+          <div class="actions"><button class="btn" id="create-review">创建评审任务</button></div>
+        </div>
+        <div class="workflow-group">
+          <h3>代码 Review</h3>
+        <div class="form-grid">
+          <div class="field full"><label for="review-requirement">待审查需求</label><select id="review-requirement"><option value="">先运行“核对需求与提交”</option></select></div>
+          
+        </div>
+        <div class="actions"><button class="btn" id="build-evidence">生成本地证据链</button><button class="btn btn-outline" id="demo-review">查看模拟结果</button><button class="btn btn-primary" id="run-collab-review" disabled>运行 Review</button></div>
+        <div class="actions"><button class="btn" id="run-story-review" hidden disabled>Review 此需求的全部匹配仓库</button><button class="btn primary" id="run-fixed-workflow" disabled>一键执行：Review → 机器人 → Web/App → Bug</button><button class="btn" id="review-open-ego" disabled>执行此需求的 Web 用例</button><button class="btn" id="review-open-app" disabled>执行此需求的 App 用例</button></div>
+        <p class="help" id="review-readiness" role="status"></p>
+        <p class="help" id="review-run-status" role="status"></p>
+        <p class="help" id="fixed-workflow-status" role="status"></p>
+        <div class="actions" id="fixed-workflow-controls" hidden>
+          <div id="fixed-workflow-checks"></div>
+          <button class="btn btn-primary" id="resume-fixed-workflow" type="button">恢复后继续本次运行</button>
+        </div>
+        <div id="fixed-workflow-results" hidden></div>
+        <p class="help" id="review-match-status" role="status"></p>
+        <details class="workflow-group" id="bot-review-panel" hidden>
+          <summary>Bot 复审状态</summary>
+          <div class="field" id="bot-review-manual" hidden><label for="bot-review-story">用例平台需求 ID</label><input id="bot-review-story" inputmode="numeric" pattern="[1-9][0-9]*"><p class="help">当前匹配结果只有需求标题，请填写对应的用例平台需求 ID。</p></div>
+          <div class="actions"><button class="btn" id="load-bot-review" type="button">查询 Bot 处理状态</button></div>
+          <p class="help" id="bot-review-status" role="status"></p>
+          <div id="bot-review-results"></div>
+        </details>
+        <details class="workflow-group">
+          <summary>拓展性测试</summary>
+          <div class="field"><label for="exploration-target">执行端</label><select id="exploration-target"><option value="ego">Web · Ego</option><option value="app">App · MuMu</option></select></div>
+          <p class="help">按需求和提交查找关联场景并逐条验证。App 使用模拟器执行区填写的设备和包名。</p>
+          <div class="actions"><button class="btn btn-primary" id="run-exploration" type="button" disabled>分析影响并执行测试</button></div>
+          <p class="help" id="exploration-status" role="status"></p>
+        </details>
+        <details class="workflow-group">
+          <summary>生成 UI 自动化和单元测试</summary>
+          <div class="field"><label for="automation-target">UI 执行端</label><select id="automation-target"><option value="web">Web · Playwright</option><option value="app">App · Appium</option></select></div>
+          <div class="actions"><button class="btn btn-primary" id="draft-automation" disabled>生成测试脚本</button></div>
+          <p class="help" id="automation-status" role="status"></p>
+        </details>
+        <div class="evidence-result" id="evidence-results" hidden></div>
+        <div class="review-result" id="collab-results" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="app-execution">
+      <div class="panel-head"><div><h2>模拟器执行</h2><p>通过本机 Appium，在 MuMu 模拟器执行指定平台用例。</p></div></div>
+      <form class="panel-body" id="app-run-form">
+        <div class="form-grid">
+          <div class="field"><label for="app-story">需求</label><select id="app-story" required><option value="">从用例迭代加载</option></select></div>
+          <div class="field"><label for="app-case">App 用例</label><select id="app-case" required><option value="">先选需求</option></select></div>
+          <div class="field"><label for="app-udid">模拟器设备 ID</label><input id="app-udid" placeholder="adb devices 显示的设备 ID" required></div>
+          <div class="field"><label for="app-package">App 包名</label><input id="app-package" placeholder="目标测试 App 包名" required></div>
+        </div>
+        <details><summary>关联缺陷回归</summary><label for="app-defect">缺陷</label><select id="app-defect"><option value="">不关联</option></select></details>
+        <div class="actions">
+          <button class="btn btn-primary" id="app-run" type="submit">运行 App 用例</button>
+          <button class="btn" id="app-add" type="button">加入批次</button>
+          <button class="btn" id="app-batch" type="button" disabled>运行批次</button>
+        </div>
+        <p class="help">可加入多个需求的用例。不同设备并行，同一设备按顺序运行。运行前打开 MuMu 和 Appium。</p>
+        <div class="execution-output" id="app-output" role="status" aria-live="polite"></div>
+        <ol class="execution-queue" id="app-queue"></ol>
+      </form>
+    </section>
+
+    <section class="panel" id="ego-execution">
+      <div class="panel-head"><div><h2>Ego 执行</h2><p>通过 Ego 在 指定测试环境执行指定平台用例。</p></div></div>
+      <form class="panel-body" id="ego-run-form">
+        <div class="form-grid">
+          <div class="field"><label for="ego-story">需求</label><select id="ego-story" required><option value="">从用例迭代加载</option></select></div>
+          <div class="field"><label for="ego-case">Web 用例</label><select id="ego-case" required><option value="">先选需求</option></select></div>
+        </div>
+        <details><summary>关联缺陷回归</summary><label for="ego-defect">缺陷</label><select id="ego-defect"><option value="">不关联</option></select></details>
+        <div class="actions">
+          <button class="btn btn-primary" id="ego-run" type="submit">运行网页用例</button>
+          <button class="btn" id="ego-add" type="button">加入批次</button>
+          <button class="btn" id="ego-batch" type="button" disabled>运行批次</button>
+        </div>
+        <p class="help">每批最多同时执行 3 个需求。测试环境由部署者配置。</p>
+        <div class="execution-output" id="ego-output" role="status" aria-live="polite"></div>
+        <ol class="execution-queue" id="ego-queue"></ol>
+      </form>
+    </section>
+
+    <section class="panel" id="test-knowledge">
+      <div class="panel-head"><h2>测试知识库</h2></div>
+      <form class="panel-body" id="knowledge-form">
+        <div class="form-grid">
+          <div class="field"><label for="knowledge-kind">类型</label><select id="knowledge-kind"><option value="rule">业务规则</option><option value="defect">缺陷</option><option value="case">历史用例</option></select></div>
+          <div class="field"><label for="knowledge-title">标题</label><input id="knowledge-title" maxlength="250" required></div>
+          <div class="field full"><label for="knowledge-content">内容</label><textarea id="knowledge-content" rows="3" maxlength="4000" required></textarea></div>
+          <div class="field full"><label for="knowledge-source">来源链接（选填）</label><input id="knowledge-source" maxlength="1000"></div>
+        </div>
+        <div class="actions"><button class="btn btn-primary" id="knowledge-save" type="submit" disabled>保存知识</button><button class="btn" id="knowledge-list" type="button">查看知识库</button><button class="btn" id="knowledge-import" type="button">导入所选迭代的平台用例</button></div>
+        <p id="knowledge-status" class="help" role="status"></p>
+        <div id="knowledge-browser" hidden>
+          <label for="knowledge-filter">筛选条目</label>
+          <select id="knowledge-filter"><option value="">全部</option><option value="case">历史用例</option><option value="defect">缺陷</option><option value="rule">业务规则</option></select>
+          <ul id="knowledge-entries"></ul>
+          <div class="actions"><button class="btn" id="knowledge-prev" type="button">上一页</button><button class="btn" id="knowledge-next" type="button">下一页</button><span id="knowledge-page"></span></div>
+        </div>
+      </form>
+    </section>
+    <section class="panel" id="tasks-panel">
+      <div class="panel-head"><div><h2>任务列表</h2><p>查看草稿、报告和追踪记录。</p></div><span class="tag">本地记录</span></div>
+      <div class="table-wrap"><table><thead><tr><th>任务</th><th>类型</th><th>状态</th><th>操作</th></tr></thead><tbody id="tasks"><tr><td class="empty-row" colspan="4">填写目录 ID 后刷新列表</td></tr></tbody></table></div>
+    </section>
+
+    <section class="panel result-panel" id="results">
+      <div class="panel-head"><div><h2>结果预览</h2><p>点击核对或任务结果后，详情显示在这里。</p></div></div>
+      <div class="panel-body"><pre id="detail" hidden></pre><p class="help" id="detail-empty">暂无结果。先选择迭代并执行核对。</p></div>
+    </section>
+  </main>
+</div>
+<footer class="footer">AI QA · 本地工作台</footer>
+<script id="sync-defaults" type="application/json"><!--SYNC_DEFAULTS--></script>
+<script>
+const $=id=>document.getElementById(id);
+const providerLabels={openai:'OpenAI',deepseek:'DeepSeek',qoder_proxy:'Qoder 反代',magpie:'Magpie'};
+const modelWorkflows=['generate','review','app','ego'];
+let modelSettingsLoaded=false, modelSettingsDirty=false;
+let magpieCatalog=[], savedMagpieModels={};
+function renderMagpieModels(){
+  const admin=hasRole('admin');
+  for(const flow of modelWorkflows){
+    const field=$('magpie-model-'+flow);
+    const chosen=(modelSettingsDirty?field.value:savedMagpieModels[flow])||'';
+    field.replaceChildren(new Option('请选择模型',''));
+    for(const id of new Set([...magpieCatalog,...(chosen?[chosen]:[])]))field.add(new Option(id,id));
+    field.value=chosen;
+    field.disabled=!admin||!modelSettingsLoaded;
+  }
+  $('refresh-magpie-models').hidden=!admin;
+}
+async function refreshMagpieModels(token=connectedToken){
+  const status=$('workflow-model-status');
+  try{magpieCatalog=(await request('/v1/config/magpie/models',{},token)).models; renderMagpieModels(); status.textContent='已加载 '+magpieCatalog.length+' 个 Magpie 模型';}
+  catch(e){status.textContent=e.message;}
+}
+$('refresh-magpie-models').onclick=()=>refreshMagpieModels();
+$('magpie-config').onsubmit=async event=>{
+  event.preventDefault();
+  const button=event.currentTarget.querySelector('button'), status=$('magpie-feedback');
+  button.disabled=true;
+  try{
+    for(const [name,value] of [['magpie-url',$('magpie-url').value],['magpie',$('magpie-key').value]])if(value.trim())
+      await request('/v1/config/credentials/'+name,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({value})});
+    $('magpie-key').value=''; status.textContent='网关已保存'; magpieCatalog=[]; await checkReadiness();
+  }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
+};
+const managerTokenKey='qa-workbench.manager-token';
+let connectedToken='';
+let feishuMember=null;
+let botReviewScope='', botReviewRequest=null;
+let fixedWorkflowScope='', fixedWorkflowView=0;
+let fixedWorkflowJob=null, fixedWorkflowPoll=null, fixedWorkflowPending=false, fixedWorkflowSignature='';
+let fixedWorkflowLookup=false, fixedWorkflowReadDelay=1800;
+const fixedWorkflowStorage='qa-workbench.last-fixed-workflow';
+
+function rememberedWorkflow(){
+  try{return JSON.parse(sessionStorage.getItem(fixedWorkflowStorage));}catch{return null;}
+}
+const roleNames={viewer:'查看者',qa:'QA',admin:'管理员'};
+
+function hasRole(role) {
+  const levels={viewer:0,qa:1,admin:2};
+  return !!connectedToken || (!!feishuMember && levels[feishuMember.role]>=levels[role]);
+}
+
+function renderAccess() {
+  const admin=hasRole('admin'), qa=hasRole('qa');
+  $('catalog-maintenance').hidden=!admin;
+  $('magpie-config').hidden=!admin;
+  renderMagpieModels();
+  $('test-data-settings').hidden=!admin;
+  $('reading').hidden=!admin;
+  $('tms-editor').hidden=!admin;
+  $('save-workflow-models').disabled=!admin||!modelSettingsLoaded;
+  for (const id of ['save-line','save-repo','watch']) $(id).disabled=!admin;
+  for (const id of ['create','create-review','app-run','ego-run','sync-check']) $(id).disabled=!qa;
+  $('create').disabled=!qa||generationActive;
+  $('generate-iteration').disabled=!qa||iterationGenerationActive;
+  $('draft-automation').disabled=!qa;
+  $('run-exploration').disabled=!qa||explorationActive;
+  $('knowledge-save').disabled=!qa;
+  for (const target of executionTargets) updateExecutionButtons(target);
+  updateQAScanButtons();
+  updateReviewButton();
+  $('disconnect').hidden=!connectedToken&&!feishuMember;
+}
+
+function rememberedToken() {
+  try { return sessionStorage.getItem(managerTokenKey) || ''; }
+  catch { return ''; }
+}
+
+const testDataFields={name:'name',product_line:'line',story_id:'story',case_id:'case',target:'target'};
+const testDataScope=['story_id','case_id','target'];
+const testDataKey=item=>[item.story_id,item.case_id||0,item.target].join(':');
+const testDataLines=value=>value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+let testDataProfiles=[];
+
+function addTestDataItem(name='',values=[]) {
+  const items=$('test-data-items'), add=$('test-data-add-item');
+  const row=$('test-data-item-template').content.firstElementChild.cloneNode(true);
+  const input=row.querySelector('input');
+  input.value=name;
+  row.querySelector('textarea').value=values.join('\n');
+  row.querySelector('button').onclick=()=>{row.remove();add.disabled=false;};
+  items.append(row);
+  add.disabled=items.children.length>=20;
+  return input;
+}
+$('test-data-add-item').onclick=()=>addTestDataItem().focus();
+
+function showTestDataProfile() {
+  const item=testDataProfiles.find(profile=>testDataKey(profile)===$('test-data-selection').value);
+  for (const [key,id] of Object.entries(testDataFields)) {
+    const input=$('test-data-'+id);
+    const value=item?.[key];
+    input.value=value??(key==='target'?'app':'');
+    input.readOnly=!!item&&testDataScope.includes(key);
+    input.disabled=!!item&&key==='target';
+  }
+  $('test-data-items').replaceChildren();
+  $('test-data-add-item').disabled=false;
+  for (const [name,values] of Object.entries(item?.data_items||{})) addTestDataItem(name,values);
+  $('test-data-changes').value=(item?.allowed_changes||[]).join('\n');
+  $('test-data-delete').hidden=!item;
+}
+
+async function loadTestDataProfiles(selected='') {
+  const data=await request('/v1/config/test-data');
+  testDataProfiles=data.profiles;
+  $('test-data-adapter').textContent=data.adapter_ready?'已配置 TEST 数据适配器':'可复用已配置数据。临时调整需要接入 TEST 数据适配器。';
+  const selection=$('test-data-selection');
+  selection.replaceChildren(new Option('新建配置',''),...testDataProfiles.map(item=>
+    new Option(item.name+' · '+item.product_line+' · '+(item.target==='app'?'App':'Web')+' · '+(item.case_id||item.story_id),testDataKey(item))));
+  selection.value=testDataProfiles.some(item=>testDataKey(item)===selected)?selected:'';
+  showTestDataProfile();
+}
+
+$('test-data-settings').ontoggle=async()=>{
+  if (!$('test-data-settings').open||!hasRole('admin')) return;
+  try { await loadTestDataProfiles($('test-data-selection').value); }
+  catch(e) { $('test-data-status').textContent=e.message; }
+};
+$('test-data-selection').onchange=showTestDataProfile;
+$('test-data-form').onsubmit=async event=>{
+  event.preventDefault();
+  if (!hasRole('admin')) return;
+  const body={environment:'TEST'};
+  for (const [key,id] of Object.entries(testDataFields)) {
+    const value=$('test-data-'+id).value.trim();
+    body[key]=key.endsWith('_id')?(value?Number(value):null):value;
+  }
+  const items=new Map();
+  for (const row of $('test-data-items').children) {
+    const name=row.querySelector('input').value.trim();
+    const values=testDataLines(row.querySelector('textarea').value);
+    if (!name||!values.length||items.has(name)) {
+      $('test-data-status').textContent='请填写数据项名称和取值，名称不能重复。';
+      return;
+    }
+    items.set(name,values);
+  }
+  body.data_items=Object.fromEntries(items);
+  body.allowed_changes=[...new Set(testDataLines($('test-data-changes').value))];
+  $('test-data-save').disabled=true;
+  try {
+    await request('/v1/config/test-data',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    await loadTestDataProfiles(testDataKey(body));
+    $('test-data-status').textContent='已保存';
+  } catch(e) { $('test-data-status').textContent=e.message; }
+  finally { $('test-data-save').disabled=false; }
+};
+$('test-data-delete').onclick=async()=>{
+  const item=testDataProfiles.find(profile=>testDataKey(profile)===$('test-data-selection').value);
+  if (!item||!hasRole('admin')||!confirm('删除这个测试数据配置？')) return;
+  $('test-data-delete').disabled=true;
+  try {
+    await request('/v1/config/test-data/'+item.story_id+'/'+item.target+(item.case_id?'?case_id='+item.case_id:''),{method:'DELETE'});
+    await loadTestDataProfiles();
+    $('test-data-status').textContent='已删除';
+  } catch(e) { $('test-data-status').textContent=e.message; }
+  finally { $('test-data-delete').disabled=false; }
+};
+
+function rememberToken(token) {
+  try {
+    if (token) sessionStorage.setItem(managerTokenKey,token);
+    else sessionStorage.removeItem(managerTokenKey);
+  } catch { /* The current connection still works when browser storage is unavailable. */ }
+}
+
+function setConnectedToken(token) {
+  connectedToken=token;
+  rememberToken(token);
+  renderAccess();
+}
+let syncPoll=null,syncConfirmedDirty=false;
+$('sync-confirmed').oninput=()=>{syncConfirmedDirty=true};
+function syncBody(){const document_url=$('sync-doc').value.trim(),iteration_id=Number($('sync-iteration').value);if(!document_url||!iteration_id)throw new Error('先填写文档链接并选择迭代');return {document_url,iteration_id,confirmed_rules:syncConfirmedDirty?$('sync-confirmed').value.trim():null}}
+function fillSyncDefaults(data) {
+  if (!$('sync-doc').value && data.document_url) $('sync-doc').value = data.document_url;
+  if (!$('sync-iteration-search').value && data.iteration_name) $('sync-iteration-search').value = data.iteration_name;
+  if (!$('sync-iteration').value && data.iteration_id) {
+    const id = String(data.iteration_id);
+    if (!Array.from($('sync-iteration').options).some(option => option.value === id)) {
+      $('sync-iteration').add(new Option(data.iteration_name || id, id));
+    }
+    $('sync-iteration').value = id;
+  }
+}
+fillSyncDefaults(JSON.parse($('sync-defaults').textContent));
+
+async function loadSyncSettings() {
+  try {
+    fillSyncDefaults(await request('/v1/requirement-sync/settings'));
+    await Promise.all([refreshIterationViews(),loadKnowledge()]);
+  } catch(e) {
+    $('sync-status').textContent=e.message;
+  }
+}
+function renderSync(data) {
+  const updated=(data.requirements||[]).filter(row=>row.status==='updated');
+  const currentStories=new Set(updated.map(row=>row.story_id));
+  const running=data.status==='running';
+  const completed=data.status==='completed';
+  const added=updated.reduce((sum,row)=>sum+row.added,0);
+  const changed=updated.reduce((sum,row)=>sum+row.updated,0);
+  const removed=updated.reduce((sum,row)=>sum+row.removed,0);
+  const status=running?'正在检查需求…':completed?
+    (updated.length?`已同步 ${updated.length} 项需求，新增 ${added} 条、修改 ${changed} 条、移除 ${removed} 条用例。`:'本次未更新平台用例。'):
+    (data.error||data.phase||'检查未完成');
+  $('sync-status').textContent=status;
+  $('sync-summary').replaceChildren();
+  for (const warning of data.warnings||[]) {
+    const note=document.createElement('p');
+    note.textContent=warning;
+    $('sync-summary').append(note);
+  }
+  $('sync-questions').value=(data.questions||[]).filter(question=>currentStories.has(question.story_id))
+    .map(question=>question.requirement+'\n'+question.question).join('\n\n');
+  $('sync-check').disabled=!hasRole('qa')||running;
+}
+async function pollSync(id){try{const data=await request('/v1/requirement-sync/jobs/'+encodeURIComponent(id));renderSync(data);if(data.status==='running')syncPoll=setTimeout(()=>pollSync(id),1500)}catch(e){$('sync-check').disabled=false;message(e.message)}}
+$('sync-load-iterations').onclick=async()=>{try{const data=await request('/v1/requirement-sync/iterations?name='+encodeURIComponent($('sync-iteration-search').value.trim()));$('sync-iteration').replaceChildren();for(const row of data.iterations||[])$('sync-iteration').add(new Option(row.name,String(row.id)));message('已加载迭代');await refreshIterationViews()}catch(e){message(e.message)}};
+$('sync-iteration').onchange=refreshIterationViews;
+$('sync-check').onclick=async()=>{if($('sync-check').disabled)return;try{const body=syncBody();$('sync-check').disabled=true;const job=await request('/v1/requirement-sync/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});clearTimeout(syncPoll);renderSync(job);await pollSync(job.id)}catch(e){$('sync-check').disabled=false;message(e.message)}};
+let businessLines=[];
+let collaborativeReady=false;
+let reviewReadiness='正在读取 Review 配置…';
+let reviewRunning=false;
+let reviewMatchVersion=0;
+let qaReviewMatches=new Map(), displayedQAMatch=null;
+function selectedLine(){return businessLines.find(x=>x.key===$('line-select').value)}
+function selectedRepo(){return selectedLine()?.repositories.find(x=>x.name===$('repo-select').value)}
+function showLine(){const line=selectedLine();if(!line)return;
+  $('line-key').value=line.key;$('line-name').value=line.name;$('root').value=line.iteration_root_url;
+  $('repo-select').replaceChildren();for(const repo of line.repositories){const option=document.createElement('option');option.value=repo.name;option.textContent=repo.name;$('repo-select').append(option)}
+  resetReviewMatch();showRepo();refreshWatches();if($('sync-iteration').value) readQAScan(true)}
+function showRepo(){const repo=selectedRepo();$('repo-name').value=repo?.name||'';$('repo-url').value=repo?.git_url||'';$('repo-path').value=repo?.local_path||'';
+  $('repo-review-role').value=repo?.review_notification?.role||'';$('repo-review-emails').value=(repo?.review_notification?.emails||[]).join(', ');
+  $('repo-review-qa-emails').value=(repo?.review_notification?.qa_emails||[]).join(', ');
+  if(!qaReviewMatches.size) resetReviewMatch()}
+function updateReviewButton(){
+  const selected=$('review-requirement').value;
+  const qa=hasRole('qa');
+  const canReview=qa&&collaborativeReady&&!reviewRunning&&!!selected;
+  $('review-readiness').textContent=!qa?'请使用 QA 或管理员账号登录以运行 Review。':
+    collaborativeReady&&!selected?'请选择已匹配提交的需求。':reviewReadiness;
+  const matches=reviewStoryMatches();
+  $('run-collab-review').disabled=!canReview;
+  $('run-story-review').hidden=matches.length<2;
+  $('run-story-review').disabled=!canReview||matches.length<2;
+  for(const target of ['ego','app']) $('review-open-'+target).disabled=!hasRole('qa')||!qaReviewMatches.has(selected);
+  const match=qaReviewMatches.get(selected);
+  const line=$('line-select').value;
+  const remembered=rememberedWorkflow();
+  const workflowScope=!qa?'':match?JSON.stringify([line,match.story_id]):
+    remembered&&(!line||line===remembered.line)?JSON.stringify([remembered.line,remembered.story_id]):'';
+  if(workflowScope!==fixedWorkflowScope){
+    fixedWorkflowScope=workflowScope;
+    fixedWorkflowView++;
+    clearTimeout(fixedWorkflowPoll);
+    fixedWorkflowJob=null;
+    fixedWorkflowSignature='';
+    fixedWorkflowLookup=!!workflowScope;
+    fixedWorkflowReadDelay=1800;
+    $('fixed-workflow-status').textContent='';
+    $('fixed-workflow-results').replaceChildren();
+    $('fixed-workflow-results').hidden=true;
+    if(workflowScope) fixedWorkflowPoll=setTimeout(()=>pollFixedWorkflow(fixedWorkflowView),0);
+  }
+  updateFixedWorkflowControls(canReview&&!!match);
+  const repository=match?.repository||$('repo-select').value;
+  const scope=qa&&selected&&repository?JSON.stringify([selected,repository]):'';
+  $('bot-review-panel').hidden=!scope;
+  $('bot-review-manual').hidden=!!match;
+  if(scope!==botReviewScope){
+    botReviewScope=scope;
+    $('bot-review-story').value='';
+    resetBotReview();
+  }
+}
+
+function resetBotReview(){
+  botReviewRequest?.abort();
+  botReviewRequest=null;
+  $('load-bot-review').disabled=false;
+  $('bot-review-status').textContent='';
+  $('bot-review-results').replaceChildren();
+}
+
+function botReviewText(parent,tag,value){
+  const element=document.createElement(tag);
+  element.textContent=value;
+  parent.append(element);
+  return element;
+}
+
+function renderBotReview(data){
+  const root=$('bot-review-results');
+  for(const [index,discussion] of data.discussions.entries()){
+    const section=document.createElement('details');
+    section.className='review-evidence';
+    section.open=index===0;
+    botReviewText(section,'summary',[discussion.repository,discussion.branch,'讨论 '+(index+1)].filter(Boolean).join(' · '));
+    if(discussion.original_id) botReviewText(section,'p','原通知 ID '+discussion.original_id).className='help';
+    botReviewText(section,'h4','问题状态与最近复审结果');
+    if(!discussion.issues.length) botReviewText(section,'p','本讨论暂无问题记录。');
+    const issues=document.createElement('ul');
+    for(const issue of discussion.issues){
+      const row=botReviewText(issues,'li',`${issue.index}. ${issue.status} · ${issue.title}`);
+      const check=issue.code_check;
+      if(!check) continue;
+      botReviewText(row,'p',['代码复审 '+check.status,check.detail,
+        check.commit?'提交 '+check.commit.slice(0,12):'',check.verified_at].filter(Boolean).join(' · '));
+    }
+    if(issues.children.length) section.append(issues);
+    botReviewText(section,'h4','研发回复与 Bot 查询记录');
+    if(!discussion.replies.length) botReviewText(section,'p','本讨论暂无已记录的回复。');
+    for(const reply of [...discussion.replies].reverse()){
+      const entry=document.createElement('div');
+      const received=reply.received_at?new Date(reply.received_at*1000).toLocaleString('zh-CN'):'';
+      botReviewText(entry,'p',[received,reply.command].filter(Boolean).join(' · '));
+      const result=botReviewText(entry,'p',reply.result==null?'Bot 尚未完成处理。':reply.result||'Bot 已记录，未发送回复。');
+      result.style.whiteSpace='pre-wrap';
+      section.append(entry);
+    }
+    root.append(section);
+  }
+  if(data.note) botReviewText(root,'p',data.note).className='help';
+}
+
+$('bot-review-story').oninput=resetBotReview;
+$('load-bot-review').onclick=async()=>{
+  if(!botReviewScope||!hasRole('qa')||botReviewRequest) return;
+  const match=qaReviewMatches.get($('review-requirement').value);
+  const storyId=String(match?.story_id||$('bot-review-story').value.trim());
+  const repository=match?.repository||$('repo-select').value;
+  const status=$('bot-review-status');
+  if(!/^[1-9][0-9]*$/.test(storyId)){
+    status.textContent='请输入有效的用例平台需求 ID。';
+    $('bot-review-story').focus();
+    return;
+  }
+  const pending=new AbortController();
+  botReviewRequest=pending;
+  const button=$('load-bot-review');
+  button.disabled=true;
+  $('bot-review-results').replaceChildren();
+  status.textContent='正在读取 Bot 处理状态…';
+  try{
+    const data=await request(`/v1/review-status/${encodeURIComponent(storyId)}?repository=${encodeURIComponent(repository)}`,{signal:pending.signal});
+    if(botReviewRequest!==pending) return;
+    renderBotReview(data);
+    status.textContent=data.discussions.length?`已读取 ${data.discussions.length} 条讨论。`:'此需求与仓库暂无 Bot 讨论记录。';
+  }catch(error){
+    if(botReviewRequest===pending) status.textContent='读取 Bot 状态失败。'+error.message;
+  }finally{
+    if(botReviewRequest===pending){
+      botReviewRequest=null;
+      button.disabled=false;
+    }
+  }
+};
+function reviewStoryMatches(){
+  const match=qaReviewMatches.get($('review-requirement').value);
+  return match?[...qaReviewMatches.values()].filter(row=>row.story_id===match.story_id):[];
+}
+function setReviewRequirements(rows,placeholder){
+  const select=$('review-requirement');
+  const matched=rows.filter(row=>row.status==='matched');
+  select.replaceChildren(new Option(placeholder||'请选择已匹配提交的需求',''),...matched.map(row=>new Option(row.title,row.title)));
+  updateReviewButton();
+}
+function resetReviewMatch(refreshSelection=true){
+  ++reviewMatchVersion;
+  displayedQAMatch=null;
+  qaReviewMatches.clear();
+  if(refreshSelection) setReviewRequirements([],'先运行“核对需求与提交”');
+  $('review-match-status').textContent='';
+  $('evidence-results').hidden=true;
+}
+$('review-requirement').onchange=updateReviewButton;
+for(const id of ['iteration','branch-iteration']) $(id).addEventListener('change',()=>{
+  resetReviewMatch();
+  if($('sync-iteration').value) readQAScan();
+});
+async function loadCatalog(){try{const data=await request('/v1/business-lines');businessLines=data.business_lines;
+  $('test-data-lines').replaceChildren(...businessLines.map(line=>new Option(line.key,line.key)));
+  const previous=$('line-select').value||rememberedWorkflow()?.line;$('line-select').replaceChildren();for(const line of businessLines){const option=document.createElement('option');option.value=line.key;option.textContent=line.name;$('line-select').append(option)}
+  if(businessLines.some(x=>x.key===previous))$('line-select').value=previous;showLine()}catch(e){message(e.message)}}
+$('line-select').onchange=showLine;$('repo-select').onchange=showRepo;
+$('new-line').onclick=()=>{
+  $('line-key').value='';
+  $('line-name').value='';
+  $('root').value='';
+  $('line-name').focus();
+};
+$('save-line').onclick=async()=>{try{
+  const name=$('line-name').value.trim();
+  if (!name) return message('请填写产品线名称');
+  const key=$('line-key').value||'line-'+crypto.randomUUID().slice(0,12);
+  const body={key,name,iteration_root_url:$('root').value.trim()};
+  await request('/v1/business-lines/'+encodeURIComponent(body.key),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  await loadCatalog();$('line-select').value=body.key;showLine();message('业务线已保存')}catch(e){message(e.message)}};
+$('new-repo').onclick=()=>{
+  for (const id of ['repo-name','repo-url','repo-path','repo-review-role','repo-review-emails','repo-review-qa-emails']) $(id).value='';
+  $('repo-name').focus();
+};
+$('save-repo').onclick=async()=>{try{const line=$('line-select').value;const body={name:$('repo-name').value.trim(),git_url:$('repo-url').value.trim(),local_path:$('repo-path').value.trim()};
+  const role=$('repo-review-role').value||null;
+  const emails=role?$('repo-review-emails').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean):[];
+  if(role&&!emails.length)return message('请填写负责人飞书邮箱');
+  const qa_emails=$('repo-review-qa-emails').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean);
+  body.review_notification={role,emails,qa_emails};
+  await request('/v1/business-lines/'+encodeURIComponent(line)+'/repositories/'+encodeURIComponent(body.name),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  await loadCatalog();$('line-select').value=line;showLine();$('repo-select').value=body.name;showRepo();message('仓库已保存')}catch(e){message(e.message)}};
+$('preflight').onclick=async()=>{try{const line=$('line-select').value,repo=$('repo-select').value;
+  const data=await request('/v1/business-lines/'+encodeURIComponent(line)+'/preflight?repository='+encodeURIComponent(repo)+'&iteration='+encodeURIComponent($('iteration').value.trim()));
+  $('doc').value=data.requirement_url;showDetail(data);
+  message('读取成功：'+data.iteration)}catch(e){message(e.message)}};
+$('iteration-review').onclick=()=>{
+  if($('sync-iteration').value) return changeQAScan('scan');
+  return matchReviewCommits();
+};
+async function matchReviewCommits(){
+  resetReviewMatch();
+  const version=reviewMatchVersion;
+  const status=$('review-match-status');
+  status.scrollIntoView({behavior:'smooth',block:'center'});
+  try{
+    const line=$('line-select').value,repo=$('repo-select').value;
+    if(!line||!repo) throw Error('请先在配置中选择产品线和代码仓库。');
+    const query=new URLSearchParams({repository:repo,iteration:$('iteration').value.trim()});
+    const branchIteration=$('branch-iteration').value.trim();
+    if(branchIteration) query.set('branch_iteration',branchIteration);
+    status.textContent=`正在核对 ${repo} 的迭代分支和提交…`;
+    const data=await request('/v1/business-lines/'+encodeURIComponent(line)+'/iteration-review?'+query);
+    if(version!==reviewMatchVersion) return;
+    $('detail').hidden=false;
+    $('detail').textContent=JSON.stringify(data,null,2);
+    const count=data.requirements.filter(row=>row.status==='matched').length;
+    const branch=data.branch_selection;
+    setReviewRequirements(data.requirements,count?'请选择已匹配提交的需求':'当前仓库没有可审查的需求');
+    if(branch.status!=='selected'){
+      status.textContent=branch.status==='ambiguous'?`${repo} 有多个候选迭代分支，请核对代码分支日期。`:`${repo} 未找到对应的迭代分支，请核对仓库和代码分支日期。`;
+      return;
+    }
+    status.textContent=`${repo} · ${branch.branch} · 已匹配 ${count}/${data.requirements.length} 条需求。`;
+    updateReviewButton();
+  }catch(e){if(version===reviewMatchVersion) status.textContent=e.message;}
+}
+const viewedOutputs=new Set();
+const message=text=>$('message').textContent=text;
+function showDetail(value){$('detail').hidden=false;$('detail').textContent=typeof value==='string'?value:JSON.stringify(value,null,2);$('results').scrollIntoView({behavior:'smooth',block:'start'})}
+function showEmptyRow(tbody,text){if(tbody.children.length)return;const row=document.createElement('tr'),cell=document.createElement('td');cell.className='empty-row';cell.colSpan=4;cell.textContent=text;row.append(cell);tbody.append(row)}
+function renderCollaborativeReview(data,repository){
+  const root=$('collab-results');if(!repository) root.replaceChildren();root.hidden=false;
+  const report=document.createElement('section');report.className='review-report';root.append(report);
+  const title=document.createElement('h3');
+  title.textContent=data.simulation?'模拟结果 · 不含真实业务数据':(repository||data.repository||'Review 结果');
+  const note=document.createElement('p');note.className='review-report-meta';note.textContent=data.requirement_title+' · '+data.models.join(' + ');
+  report.append(title,note);
+  function fields(values){
+    const dl=document.createElement('dl');dl.className='review-fields';
+    for(const [label,value] of values){
+      const row=document.createElement('div'), term=document.createElement('dt'), detail=document.createElement('dd');
+      term.textContent=label;detail.textContent=value;row.append(term,detail);dl.append(row);
+    }
+    return dl;
+  }
+  const stats=document.createElement('div');stats.className='review-stats';for(const label of data.models.length>1?['交叉确认','有分歧','证据不足','待核实']:['证据不足','待核实']){
+    const box=document.createElement('div');box.className='review-stat';const name=document.createElement('span');name.textContent=label;const count=document.createElement('strong');count.textContent=String(data.counts[label]||0);box.append(name,count);stats.append(box)}report.append(stats);
+  let findingNumber=0;
+  for(const item of data.findings){const card=document.createElement('article');card.className='review-item';const head=document.createElement('div');head.className='review-item-head';
+    const status=document.createElement('span');status.className='review-label '+(item.status==='交叉确认'?'confirmed':item.status==='有分歧'?'disputed':'missing');status.textContent=item.status;
+    const severity=document.createElement('span');severity.className='review-label';severity.textContent=item.finding.severity;
+    const finding=item.finding, heading=document.createElement('h4');heading.textContent=(item.evidence_valid?`${++findingNumber}. `:'')+finding.title;
+    head.append(status,severity);card.append(heading,head,fields([['触发条件',finding.trigger],['影响',finding.impact],['修复建议',finding.fix]]));
+    const evidence=document.createElement('details'), summary=document.createElement('summary');
+    evidence.className='review-evidence';summary.textContent='查看需求与代码证据';
+    const citations=[['需求项',finding.requirement_item_id||'整段需求'],['需求证据',finding.requirement_quote],
+      ['代码证据',[finding.commit_sha,finding.code_path,finding.code_quote].filter(Boolean).join('\n')]];
+    if(finding.design_quote) citations.push(['设计证据',[finding.design_url,finding.design_quote].filter(Boolean).join('\n')]);
+    const peers=document.createElement('p');peers.className='review-models';
+    peers.textContent='提出模型 '+(item.proposed_by_models||[item.proposed_by]).join('、')+' · 复核 '+((item.peer_checks||[]).map(check=>check.model+' '+check.verdict+'（'+check.reason+'）').join('、')||'无');
+    evidence.append(summary,fields(citations),peers);card.append(evidence);report.append(card);
+  }
+  if(!data.findings.length){const empty=document.createElement('p');empty.className='help';empty.textContent='模型未提出有证据的缺陷。';report.append(empty)}
+  if(data.notifications?.length){
+    const block=document.createElement('div'), label=document.createElement('strong'), list=document.createElement('ul');
+    block.className='review-delivery';label.textContent='飞书发送回执';
+    for(const delivery of data.notifications){
+      const row=document.createElement('li');
+      const outcome={sent:'已发送',failed:'发送未完成',not_configured:'仓库未配置负责人',bot_not_configured:'飞书机器人未配置'}[delivery.status]||delivery.status;
+      row.textContent=(delivery.role?delivery.role+' · ':'')+outcome+(delivery.total?`（${delivery.sent}/${delivery.total}）`:'');list.append(row);
+    }
+    block.append(label,list);report.append(block);
+  }
+  const raw=document.createElement('button');raw.className='btn review-raw';raw.textContent='查看完整数据';raw.onclick=()=>showDetail(data);report.append(raw);
+  if(root.children.length===1) root.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function reviewInput(match=qaReviewMatches.get($('review-requirement').value)){
+  const {story_id,...scope}=match||{};
+  return {repository:$('repo-select').value,iteration:$('iteration').value.trim(),branch_iteration:$('branch-iteration').value.trim()||null,requirement_title:$('review-requirement').value,...scope,design_urls:$('review-design').value.split(',').map(x=>x.trim()).filter(Boolean)};
+}
+function renderEvidenceChain(data){const root=$('evidence-results');root.replaceChildren();root.hidden=false;
+  const heading=document.createElement('h3');heading.textContent='逐项证据链 · '+data.requirement_items.length+' 项';root.append(heading);
+  const note=document.createElement('p');note.className='help';note.textContent='设计与代码关联是本地匹配候选；未定位表示当前证据不足。';root.append(note);
+  for(const item of data.requirement_items){const card=document.createElement('article');card.className='review-item';
+    const title=document.createElement('h4');title.textContent=item.item_key+' · '+item.statement.slice(0,90);card.append(title);
+    const source=document.createElement('p');source.className='evidence-source';source.textContent='需求出处：'+item.source_url+' 第 '+item.source_line+' 行';card.append(source);
+    const designs=document.createElement('p');designs.textContent='设计关联：'+(item.design_links.map(link=>link.url+' 第 '+link.line+' 行 · '+link.quote).join('；')||'未定位');card.append(designs);
+    const code=document.createElement('p');code.textContent='代码依据：'+(item.code_evidence.map(link=>link.commit_sha.slice(0,12)+' · '+link.code_path+':'+(link.line||'?')+' · '+link.quote+' ['+link.status+']').join('；')||'未定位；提交范围 '+(item.code_scope?.commit_shas||[]).map(x=>x.slice(0,12)).join('、'));card.append(code);
+    root.append(card)}root.scrollIntoView({behavior:'smooth',block:'start'})}
+$('build-evidence').onclick=async()=>{const body=reviewInput();if(!body.requirement_title)return message('先核对迭代并选择需求');const button=$('build-evidence');button.disabled=true;
+  try{const data=await request('/v1/business-lines/'+encodeURIComponent($('line-select').value)+'/evidence-chain',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});renderEvidenceChain(data);message('本地证据链已生成；未调用模型，用例平台未写入')}
+  catch(e){message(e.message)}finally{button.disabled=false}};
+$('demo-review').onclick=async()=>{try{renderCollaborativeReview(await request('/v1/collaborative-review/demo'));message('模拟协作 Review 已展示；未调用真实模型')}catch(e){message(e.message)}};
+async function runSelectedReview(allRepositories){
+  if(reviewRunning) return;
+  const inputs=allRepositories?reviewStoryMatches().map(reviewInput):[reviewInput()];
+  const status=$('review-run-status'), failures=[];
+  const url='/v1/business-lines/'+encodeURIComponent($('line-select').value)+'/collaborative-review';
+  const tms_iteration_id=Number($('sync-iteration').value)||null;
+  reviewRunning=true;updateReviewButton();
+  if(allRepositories) $('collab-results').replaceChildren();
+  try{
+    status.textContent='正在 Review '+inputs.map(body=>body.repository).join('、')+'…';
+    await Promise.all(inputs.map(async body=>{
+      try{
+        const data=await request(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,tms_iteration_id})});
+        renderCollaborativeReview(data,allRepositories?body.repository:null);
+      }catch(e){failures.push(body.repository+' '+e.message);}
+    }));
+    status.textContent=`已完成 ${inputs.length-failures.length}/${inputs.length} 个仓库的 Review。`+(failures.length?' '+failures.join(' · '):'');
+  }finally{reviewRunning=false;updateReviewButton();}
+}
+$('run-collab-review').onclick=()=>runSelectedReview(false);
+$('run-story-review').onclick=()=>runSelectedReview(true);
+
+const workflowReasons={
+  deployment_version_unverified:'Web TEST 部署版本尚未核实或与 Review 提交不一致。',
+  app_version_unverified:'App TEST 部署版本尚未核实或与 Review 提交不一致。',
+  execution_plans_unavailable:'无法读取用例平台执行计划。',
+  pipeline_worker_active:'已有同业务线的验收任务正在执行。',
+  review_external_not_enabled:'尚未授权 Review 模型处理需求和代码。',
+  review_model_not_configured:'尚未配置 Review 模型。',
+  workflow_inputs_changed:'需求、提交、执行计划或目标环境已变化。请发起新一轮验收。',
+  execution_plans_empty:'当前计划没有可执行用例，请核对计划后继续。',
+  execution_resource_busy:'执行端正忙，请等待空闲后继续。',
+  workflow_worker_interrupted:'工作台进程中断。可继续原运行。',
+  execution_interrupted_check_required:'上次实测未留下明确结果。请先核对业务数据和清理情况，再确认重试。',
+  defect_assignee_not_configured:'缺少可确认的 Bug 指派人。',
+  defect_evidence_missing:'缺少实测结果或截图证据。'
+};
+const workflowCaseStates={passed:'通过',failed:'失败',blocked:'阻塞',running:'执行中',not_run:'未执行'};
+const workflowPlanLabels={TEST_SMOKE:'TEST_SMOKE · 测试冒烟',TEST:'TEST · 测试'};
+
+function appendWorkflowScreenshot(parent,result,row,index){
+  const button=botReviewText(parent,'button','查看截图 '+(index+1));
+  button.type='button';
+  button.className='btn';
+  const feedback=botReviewText(parent,'p','');
+  feedback.className='help';
+  feedback.setAttribute('role','status');
+  button.onclick=async()=>{
+    button.disabled=true;
+    feedback.textContent='正在读取截图…';
+    try{
+      const url=`/v1/qa-workflow/${result.story_id}/${result.run_id}/cases/${row.id}/screenshots/${index}`;
+      const blob=await request(url,{},connectedToken,true);
+      if(!parent.isConnected) return;
+      const image=document.createElement('img');
+      image.className='workflow-screenshot';
+      image.alt=`用例 ${row.id} 截图 ${index+1}`;
+      const source=URL.createObjectURL(blob);
+      image.onload=()=>{
+        URL.revokeObjectURL(source);
+        feedback.textContent='';
+        button.hidden=true;
+      };
+      image.onerror=()=>{
+        URL.revokeObjectURL(source);
+        image.remove();
+        feedback.textContent='截图无法显示，请重试。';
+        button.disabled=false;
+      };
+      image.src=source;
+      parent.append(image);
+    }catch(error){
+      feedback.textContent=error.message;
+      button.disabled=false;
+    }
+  };
+}
+
+function renderWorkflowDetails(root,result){
+  const section=document.createElement('section');
+  section.className='review-evidence';
+  const flowStates={completed:'已完成',already_processed:'已有结果',waiting:'待继续',blocked:'阻塞',
+    running:'执行中',interrupted:'运行中断',waiting_for_qa:'等待进入 QA'};
+  botReviewText(section,'h4',`需求 ${result.story_id} · ${flowStates[result.status]||result.status}`);
+  const reasons=new Set([result.reason,result.plan_error,result.execution?.reason,result.app_execution?.reason]);
+  for(const reason of reasons){
+    if(reason&&!reason.startsWith('no_')) botReviewText(section,'p',workflowReasons[reason]||reason).className='help';
+  }
+  for(const notification of (result.review_notifications||[]).filter(row=>row.status!=='sent')){
+    const label={not_configured:'未配置接收人',bot_not_configured:'Bot 尚未配置',failed:'发送未完成'};
+    botReviewText(section,'p',`Bot 通知 · ${notification.repository} · ${label[notification.status]||notification.status}`).className='help';
+  }
+  if(result.legacy_plan_snapshot){
+    botReviewText(section,'p','实测结果来自历史回执。计划分组按首次补齐明细时读取的用例平台计划展示。').className='help';
+  }else if(result.status==='already_processed'&&result.case_details){
+    botReviewText(section,'p','显示已保存的运行结果和当时的计划。').className='help';
+  }
+  if(!result.case_details){
+    botReviewText(section,'p','当前回执没有计划明细，剩余用例待核对。');
+    root.append(section);
+    return;
+  }
+  const publications=new Map((result.tms_results||[]).map(item=>[item.case_id,item]));
+  for(const [plan,label] of Object.entries(workflowPlanLabels)){
+    const rows=result.case_details.filter(row=>row.plans.includes(plan));
+    const group=document.createElement('details');
+    group.open=true;
+    group.className='review-evidence';
+    const counts=Object.entries(workflowCaseStates).map(([state,name])=>`${name} ${rows.filter(row=>row.status===state).length}`);
+    botReviewText(group,'summary',`${label} · 共 ${rows.length} 条 · ${counts.join(' / ')}`);
+    if(!rows.length) botReviewText(group,'p','此计划暂无用例。');
+    for(const row of rows){
+      const entry=document.createElement('details');
+      entry.dataset.workflowCase=`${plan}-${row.id}`;
+      const target={ego:'Web',app:'App'}[row.target];
+      botReviewText(entry,'summary',[`#${row.id}`,row.name,target,workflowCaseStates[row.status]||row.status].filter(Boolean).join(' · '));
+      if(row.actual&&row.actual!==row.reason) botReviewText(entry,'p',`实际结果：${row.actual}`);
+      if(row.reason) botReviewText(entry,'p',`${row.status==='blocked'?'阻塞原因':'未执行原因'}：${workflowReasons[row.reason]||row.reason}`);
+      if(row.login_required) botReviewText(entry,'p','请在 Ego 交接页完成登录并交回控制，再继续本次运行。');
+      const publication=publications.get(row.id);
+      const receipt=publication?.tms_results?.find(item=>item.plan_type===plan);
+      const tmsStatus=receipt?(receipt.status==='already_published'?'已回写（已有记录）':'已回写'):
+        publication?.publication_status==='pending'?'待确认或回写':
+        row.status==='blocked'||row.status==='not_run'?'未回写':'无回写回执';
+      botReviewText(entry,'p',`用例平台回写：${tmsStatus}${receipt?.result_id?' · 结果 ID '+receipt.result_id:''}`);
+      if(publication?.reason) botReviewText(entry,'p',`回写或提单待处理：${workflowReasons[publication.reason]||publication.reason}`);
+      const defect=publication?.defect;
+      if(defect?.bug_id&&defect.bug_url?.startsWith('https://project.feishu.cn/')){
+        const link=botReviewText(entry,'a',`查看 Bug #${defect.bug_id}`);
+        link.href=defect.bug_url;
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+      }else if(defect?.bug_id){
+        botReviewText(entry,'p',`Bug #${defect.bug_id} · 无可用链接`);
+      }else if(row.status==='failed'){
+        botReviewText(entry,'p','暂无 Bug 回执。');
+      }
+      if(row.screenshots?.length&&result.run_id){
+        for(const [index] of row.screenshots.entries()) appendWorkflowScreenshot(entry,result,row,index);
+      }else{
+        botReviewText(entry,'p','暂无截图。');
+      }
+      group.append(entry);
+    }
+    section.append(group);
+  }
+  root.append(section);
+}
+
+function activeFixedWorkflow(job){return job&&['queued','running','retrying'].includes(job.state);}
+
+function updateFixedWorkflowControls(canStart){
+  const waiting=fixedWorkflowJob&&['waiting','interrupted'].includes(fixedWorkflowJob.state);
+  const changed=fixedWorkflowJob?.result.reason==='workflow_inputs_changed';
+  $('run-fixed-workflow').disabled=!canStart||fixedWorkflowPending||fixedWorkflowLookup||activeFixedWorkflow(fixedWorkflowJob)||waiting&&!changed;
+  $('fixed-workflow-controls').hidden=!waiting||changed;
+  $('resume-fixed-workflow').disabled=fixedWorkflowPending;
+}
+
+function displayFixedWorkflow(job){
+  fixedWorkflowJob=job;
+  if(job){
+    try{sessionStorage.setItem(fixedWorkflowStorage,JSON.stringify({line:job.line,story_id:job.story_id,id:job.id}));}catch{}
+  }
+  const signature=JSON.stringify(job);
+  if(signature===fixedWorkflowSignature) return;
+  fixedWorkflowSignature=signature;
+  const status=$('fixed-workflow-status');
+  const root=$('fixed-workflow-results');
+  const open=new Set([...root.querySelectorAll('details[data-workflow-case][open]')].map(item=>item.dataset.workflowCase));
+  root.replaceChildren();
+  root.hidden=!job;
+  const checks=$('fixed-workflow-checks');
+  checks.replaceChildren();
+  if(!job){status.textContent='';return;}
+  const stage={queued:'排队中',review_input:'读取需求与确认提交',review:'代码 Review',notification:'Bot 通知',
+    plans:'读取执行计划',execution:'Web/App 实测',publication:'用例平台回写与提 Bug',waiting:'待恢复',
+    retrying:'等待执行资源',interrupted:'运行中断',completed:'已完成'}[job.stage]||job.stage;
+  const result=job.result;
+  const rows=result.case_details||[];
+  const done=rows.filter(row=>['passed','failed'].includes(row.status)).length;
+  status.textContent=`运行 ${job.id.slice(0,8)} · ${stage}${rows.length?' · 已实测 '+done+'/'+rows.length+' 条':''}`+
+    (result.active_case?' · 当前用例 #'+result.active_case:'');
+  if(job.state==='retrying'){
+    status.textContent+=' · 第 '+result.retry_count+' 次重试时间 '+new Date(result.retry_at*1000).toLocaleTimeString();
+  }
+  if(result.case_details||!activeFixedWorkflow(job)){
+    renderWorkflowDetails(root,{story_id:job.story_id,...result,status:activeFixedWorkflow(job)?'running':result.status||job.state});
+    for(const item of root.querySelectorAll('details[data-workflow-case]')) item.open=open.has(item.dataset.workflowCase);
+  }
+  for(const row of rows.filter(item=>item.reason==='execution_interrupted_check_required')){
+    const label=botReviewText(checks,'label','已核对用例 #'+row.id+'，可以重试');
+    const input=document.createElement('input');
+    input.type='checkbox';
+    input.value=row.id;
+    label.prepend(input);
+  }
+}
+
+function fixedWorkflowUrl(){
+  const [line]=JSON.parse(fixedWorkflowScope);
+  return '/v1/business-lines/'+encodeURIComponent(line)+'/qa-workflow/runs';
+}
+
+async function pollFixedWorkflow(view){
+  if(view!==fixedWorkflowView||!fixedWorkflowScope||fixedWorkflowPending) return;
+  try{
+    const [line,storyId]=JSON.parse(fixedWorkflowScope);
+    const saved=rememberedWorkflow();
+    const jobId=fixedWorkflowJob?.id||(saved?.line===line&&saved.story_id===storyId?saved.id:null);
+    const suffix=jobId?'/'+jobId:'/latest?story_id='+encodeURIComponent(storyId);
+    const data=await request(fixedWorkflowUrl()+suffix);
+    if(view!==fixedWorkflowView) return;
+    const awaiting=saved?.line===line&&saved.story_id===storyId&&Date.now()<saved.awaitingUntil;
+    fixedWorkflowLookup=!!(awaiting&&(!data.run||
+      (saved.awaitingState?data.run.state===saved.awaitingState:data.run.id===saved.previousId)));
+    fixedWorkflowReadDelay=1800;
+    if(!fixedWorkflowLookup) displayFixedWorkflow(data.run);
+  }catch(error){
+    if(view===fixedWorkflowView){
+      fixedWorkflowLookup=error.status!==404&&error.status!==403;
+      fixedWorkflowReadDelay=Math.min(fixedWorkflowReadDelay*2,8000);
+      fixedWorkflowSignature='';
+      $('fixed-workflow-status').textContent='读取验收进度失败。'+error.message+(fixedWorkflowLookup?' 将继续重试。':'');
+    }
+  }finally{
+    if(view===fixedWorkflowView){
+      updateReviewButton();
+      if(fixedWorkflowLookup||activeFixedWorkflow(fixedWorkflowJob)) fixedWorkflowPoll=setTimeout(()=>pollFixedWorkflow(view),fixedWorkflowReadDelay);
+    }
+  }
+}
+
+async function submitFixedWorkflow(resume){
+  if(!fixedWorkflowScope||fixedWorkflowPending) return;
+  const view=++fixedWorkflowView;
+  clearTimeout(fixedWorkflowPoll);
+  const [line,storyId]=JSON.parse(fixedWorkflowScope);
+  try{sessionStorage.setItem(fixedWorkflowStorage,JSON.stringify({line,story_id:storyId,
+    id:resume?fixedWorkflowJob.id:null,previousId:fixedWorkflowJob?.id,
+    awaitingState:resume?fixedWorkflowJob.state:null,awaitingUntil:Date.now()+12000}));}catch{}
+  const body=resume?{confirmed_case_ids:[...$('fixed-workflow-checks').querySelectorAll('input:checked')].map(x=>Number(x.value))}:
+    {story_id:storyId};
+  const suffix=resume?`/${fixedWorkflowJob.id}/resume`:'';
+  fixedWorkflowPending=true;
+  updateReviewButton();
+  try{
+    const data=await request(fixedWorkflowUrl()+suffix,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(view===fixedWorkflowView){fixedWorkflowLookup=false;displayFixedWorkflow(data.run);}
+  }catch(error){
+    if(view===fixedWorkflowView){
+      if(!resume) fixedWorkflowJob=null;
+      fixedWorkflowLookup=!error.status||error.status===409||error.status>=500;
+      $('fixed-workflow-status').textContent=error.message+(fixedWorkflowLookup?' 正在核对运行是否已启动。':'');
+    }
+  }
+  finally{
+    fixedWorkflowPending=false;
+    updateReviewButton();
+    if(fixedWorkflowScope&&(view!==fixedWorkflowView||fixedWorkflowLookup||activeFixedWorkflow(fixedWorkflowJob)))
+      fixedWorkflowPoll=setTimeout(()=>pollFixedWorkflow(fixedWorkflowView),300);
+  }
+}
+
+$('run-fixed-workflow').onclick=()=>submitFixedWorkflow(false);
+$('resume-fixed-workflow').onclick=()=>submitFixedWorkflow(true);
+
+
+for(const target of ['ego','app']) $('review-open-'+target).onclick=async()=>{
+  const match=qaReviewMatches.get($('review-requirement').value);
+  const story=$(target+'-story');
+  if(!match||![...story.options].some(option=>option.value===String(match.story_id))){
+    $('review-run-status').textContent='执行区的需求还在加载，请稍后重试。';return;
+  }
+  story.value=String(match.story_id);
+  story.scrollIntoView({behavior:'smooth',block:'center'});
+  await loadExecutionCases(target);
+};
+async function request(path,options={},token=connectedToken,asBlob=false){
+  if (!token && !feishuMember) throw Error('请先登录工作台。');
+  const headers={'X-Workbench-Request':'1',...options.headers};
+  if (token) headers.Authorization='Bearer '+token;
+  const response=await fetch(path,{...options,headers});
+  if (response.status===401 && token===connectedToken) {
+    feishuMember=null;
+    setConnectedToken('');
+    $('readiness').textContent='连接已失效，请重新连接';
+    $('readiness').classList.remove('is-ready');
+    $('run-collab-review').disabled=true;
+  }
+  if (response.status===401 && token && token===rememberedToken()) rememberToken('');
+  if (response.ok&&asBlob) return response.blob();
+  const text=await response.text();let data;try{data=JSON.parse(text)}catch{data=text}
+  if(!response.ok){
+    const error=new Error(typeof data==='object'?data?.detail||'请求失败':data);
+    error.status=response.status;
+    throw error;
+  }
+  return data;
+}
+let taskProject='';
+async function refresh(){
+  const project=taskProject||$('review-project').value.trim();
+  if(!project)return showEmptyRow($('tasks'),'生成用例或创建评审后，这里会显示任务进度');
+  try{const data=await request('/v1/tasks?project_id='+encodeURIComponent(project));$('tasks').replaceChildren();
+    for(const task of data.tasks){
+      const tr=document.createElement('tr');for(const [index,value] of [task.task_id.slice(0,8),task.kind,task.status].entries()){
+        const td=document.createElement('td');if(index===2){const badge=document.createElement('span');badge.className='state-badge';badge.dataset.state=value;badge.textContent=value;td.append(badge)}else td.textContent=value;tr.append(td)}
+      const actions=document.createElement('td');for(const [label,endpoint] of [['结果','output'],['报告','report'],['追踪','trace']]){
+        const show=document.createElement('button');show.textContent=label;
+        show.onclick=async()=>{try{const detail=await request('/v1/tasks/'+task.task_id+'/'+endpoint);
+          if(endpoint==='output')viewedOutputs.add(task.task_id);
+          showDetail(detail)}catch(e){message(e.message)}};
+        actions.append(show)}if(task.status==='AWAITING_APPROVAL'&&task.approval){
+        for(const [label,decision] of [['批准发布','approve'],['拒绝','reject']]){
+          const button=document.createElement('button');button.textContent=label;button.onclick=async()=>{
+            if(decision==='approve'&&!viewedOutputs.has(task.task_id))return message('先查看结果，再决定是否发布');
+            try{await request('/v1/approvals/'+task.approval.approval_id+'/decision',{method:'POST',
+              headers:{'Content-Type':'application/json'},body:JSON.stringify({decision,revision:task.state_version})});
+              message(decision==='approve'?'已批准，等待发布':'已拒绝，草稿保留');refresh()}catch(e){message(e.message)}};actions.append(button)}}
+      if(task.status==='FAILED'){const retry=document.createElement('button');retry.textContent='重试';
+        retry.onclick=async()=>{try{await request('/v1/tasks/'+task.task_id+'/retry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expected_state_version:task.state_version})});refresh()}catch(e){message(e.message)}};actions.append(retry)}
+      tr.append(actions);$('tasks').append(tr)}showEmptyRow($('tasks'),'当前目录暂无任务')}catch(e){message(e.message)}
+}
+function setCredentialStatus(provider, ready) {
+  const status=$(provider+'-config-status');
+  status.textContent=ready?'已配置':'待配置';
+  status.classList.toggle('is-ready',!!ready);
+}
+
+async function checkReadiness(token=connectedToken){try{const value=await request('/v1/health',{},token);const missing=[];
+  if (!$('magpie-url').value) $('magpie-url').value=value.magpie_base_url||'';
+  setCredentialStatus('magpie',value.model_keys_configured?.Magpie);
+  if (value.workflow_models && !modelSettingsDirty) {
+    savedMagpieModels=value.workflow_models.magpie_models||{};
+    modelSettingsLoaded=true;
+  }
+  setCredentialStatus('tms',value.tms_token_configured);
+  if(!value.feishu_config_ready)missing.push('飞书');if(!value.runtime_config_ready)missing.push('模型');
+  if(!value.code_root_ready)missing.push('代码目录');if(value.platform_config_ready===false)missing.push('用例平台');
+  $('readiness').textContent=missing.length?'已连接 · 待配置：'+missing.join('、'):'已连接 · 任务环境已就绪';$('readiness').classList.toggle('is-ready',true);
+  collaborativeReady=!!value.review_model_ready;
+  const provider=providerLabels[value.workflow_models?.review]||'所选模型';
+  reviewReadiness=!value.review_external_allowed?'私有需求与代码外发已关闭。需要运行模型 Review 时，请由管理员开启 REVIEW_EXTERNAL_ALLOWED。':
+    collaborativeReady?'当前模型：'+provider+'。运行将发送所选需求与代码补丁。':'请先配置 '+provider+'。';
+  renderAccess();
+  if ((token||hasRole('admin'))&&value.model_keys_configured?.Magpie&&!magpieCatalog.length) await refreshMagpieModels(token);
+  return true;
+}catch(e){collaborativeReady=false;reviewReadiness='读取 Review 配置失败，请重新连接。';updateReviewButton();$('readiness').textContent='连接失败';$('readiness').classList.remove('is-ready');message(e.message);return false}}
+for (const workflow of modelWorkflows) {
+  $('magpie-model-'+workflow).onchange=()=>{
+    modelSettingsDirty=true;
+    $('workflow-model-status').textContent='有未保存的模型设置';
+  };
+}
+$('save-workflow-models').onclick=async()=>{
+  if (!hasRole('admin')||!modelSettingsLoaded||$('save-workflow-models').disabled) return;
+  const status=$('workflow-model-status');
+  const body=Object.fromEntries(modelWorkflows.map(flow=>[flow,'magpie']));
+  body.magpie_models=Object.fromEntries(modelWorkflows.map(flow=>[flow,$('magpie-model-'+flow).value]));
+  if (Object.values(body.magpie_models).some(model=>!model)) {
+    status.textContent='请为四个流程选择模型';
+    return;
+  }
+  for (const workflow of modelWorkflows) $('magpie-model-'+workflow).disabled=true;
+  $('save-workflow-models').disabled=true;
+  try {
+    await request('/v1/config/workflow-models',{
+      method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+    });
+    modelSettingsDirty=false;
+    status.textContent='模型设置已保存';
+    await checkReadiness();
+  } catch(e) { status.textContent=e.message; }
+  finally { renderAccess(); }
+};
+$('tms-config').onsubmit=async event=>{
+  event.preventDefault();
+  const button=event.currentTarget.querySelector('button'), value=$('tms-value'), feedback=$('tms-feedback');
+  if (button.disabled) return;
+  if (!hasRole('admin')) {
+    feedback.textContent='请使用管理员账号登录。';
+    return;
+  }
+  button.disabled=true;
+  feedback.textContent='正在保存…';
+  try {
+    await request('/v1/config/credentials/tms',{
+      method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({value:value.value})
+    });
+    value.value='';
+    $('tms-editor').open=false;
+    feedback.textContent='';
+    setCredentialStatus('tms',true);
+    await checkReadiness();
+  } catch(e) {
+    feedback.textContent=e.message;
+  } finally {
+    button.disabled=false;
+  }
+};
+async function createTask(button,kind){if(button.disabled)return;button.disabled=true;try{const body={requirement_url:$('doc').value.trim(),
+  design_urls:$('design').value.split(',').map(x=>x.trim()).filter(Boolean),git_ref:$('ref').value.trim(),
+  code_path:selectedRepo()?.local_path||'.',kind,platform_backend:'tms',direct_publish:kind==='generate'};
+  if (kind==='generate') {
+    $('generate-destination').textContent='';
+    const iteration=$('sync-iteration').value;
+    if (!body.requirement_url||!iteration) {
+      $('generate-status').textContent=body.requirement_url?'请选择用例迭代。':'请填写飞书单条需求文档链接。';
+      $(body.requirement_url?'sync-iteration':'doc').focus();
+      return;
+    }
+    body.tms_iteration_id=Number(iteration);
+    $('generate-status').textContent='正在匹配用例平台需求和目录…';
+  } else {
+    body.project_id=$('review-project').value.trim();
+    if (!body.project_id||!body.requirement_url) return message('请填写评审任务目录和需求文档链接。');
+  }
+  if (kind==='review' && selectedRepo() && !selectedRepo().local_path) {
+    return message('纯远端仓库请用「代码 Review」。');
+  }
+  const data=await request('/v1/tasks',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify(body)});
+  taskProject=data.task.project_id;
+  if (kind==='generate') {
+    $('generate-destination').textContent='已匹配用例平台需求 '+data.tms_target.story_name;
+    generationActive=true;
+    pollGeneration(data.task.task_id);
+  }
+  else message('任务 '+data.task.task_id+' 已入队');
+  refresh()}catch(e){if(kind==='generate')$('generate-status').textContent=e.message;else message(e.message)}
+  finally{button.disabled=!hasRole('qa')||(kind==='generate'&&generationActive)}}
+let generationPoll=0;
+let generationActive=false;
+const generationLabels={QUEUED:'等待生成…',RUNNING:'正在生成用例…',PUBLISH_QUEUED:'用例已生成，等待写入用例平台…',
+  PUBLISHING:'正在写入用例平台…',SUCCEEDED:'用例已写入用例平台。',FAILED:'用例生成或写入失败。'};
+const activeGenerationStates=new Set(['QUEUED','RUNNING','PUBLISH_QUEUED','PUBLISHING']);
+async function pollGeneration(taskId) {
+  const poll=++generationPoll;
+  try {
+    const task=await request('/v1/tasks/'+encodeURIComponent(taskId));
+    if (poll!==generationPoll) return;
+    $('generate-status').textContent=task.status==='FAILED'?'用例生成或写入失败，请查看任务列表。':generationLabels[task.status]||task.status;
+    if (activeGenerationStates.has(task.status)) setTimeout(()=>{
+      if (poll===generationPoll) pollGeneration(taskId);
+    },2500);
+    else {
+      generationActive=false;
+      $('create').disabled=!hasRole('qa');
+      refresh();
+    }
+  } catch(e) {
+    if (poll===generationPoll) {
+      generationActive=false;
+      $('create').disabled=!hasRole('qa');
+      $('generate-status').textContent=e.message;
+    }
+  }
+}
+$('create').onclick=()=>createTask($('create'),'generate');
+$('create-review').onclick=()=>createTask($('create-review'),'review');
+
+let iterationGenerationActive=false;
+function showIterationResults(id, rows, label) {
+  const panel=$(id), list=panel.querySelector('ul');
+  list.replaceChildren(...rows.map(row=>{
+    const item=document.createElement('li');
+    item.textContent=row.title+' · '+label(row);
+    return item;
+  }));
+  panel.hidden=rows.length===0;
+}
+
+async function pollIterationGeneration(tasks) {
+  const pending=tasks.filter(task=>activeGenerationStates.has(task.status));
+  await Promise.all(pending.map(async task=>{
+    try {
+      const current=await request('/v1/tasks/'+encodeURIComponent(task.task_id));
+      task.status=current.status;
+    } catch(e) {
+      task.status=e.message;
+    }
+  }));
+  showIterationResults('generate-iteration-tasks',tasks,task=>generationLabels[task.status]||task.status);
+  if (tasks.some(task=>activeGenerationStates.has(task.status))) {
+    setTimeout(()=>pollIterationGeneration(tasks),4000);
+  } else {
+    iterationGenerationActive=false;
+    $('generate-iteration').disabled=!hasRole('qa');
+    const passed=tasks.filter(task=>task.status==='SUCCEEDED').length;
+    $('generate-iteration-status').textContent='已写入 '+passed+' 条需求，'+(tasks.length-passed)+' 条未完成写入。';
+  }
+}
+
+$('generate-iteration').onclick=async()=>{
+  const button=$('generate-iteration'), status=$('generate-iteration-status');
+  const doc=$('sync-doc').value.trim(), iteration=$('sync-iteration').value;
+  if (!doc||!iteration) {
+    status.textContent='请选择用例迭代并填写迭代需求文档。';
+    $(doc?'sync-iteration':'sync-doc').focus();
+    return;
+  }
+  iterationGenerationActive=true;
+  button.disabled=true;
+  status.textContent='正在拆分飞书文档并匹配用例平台需求…';
+  showIterationResults('generate-iteration-tasks',[],()=> '');
+  showIterationResults('generate-iteration-unmatched',[],()=> '');
+  try {
+    const data=await request('/v1/case-generation/iteration',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({document_url:doc,iteration_id:Number(iteration),git_ref:$('ref').value.trim()||'HEAD',
+        code_path:selectedRepo()?.local_path||'.',include_assets:$('generate-iteration-assets').checked})});
+    showIterationResults('generate-iteration-unmatched',data.unmatched,item=>item.reason);
+    if (data.tasks.length) {
+      status.textContent='正在处理 '+data.tasks.length+' 条已匹配需求。';
+      await pollIterationGeneration(data.tasks);
+    } else {
+      status.textContent='此次没有可生成的需求。';
+      iterationGenerationActive=false;
+      button.disabled=!hasRole('qa');
+    }
+  } catch(e) {
+    status.textContent=e.message;
+    iterationGenerationActive=false;
+    button.disabled=!hasRole('qa');
+  }
+};
+
+const executionTargets=['app','ego'];
+let executionStoryRequest=0;
+const executionCaseRequests={app:0,ego:0};
+async function loadExecutionStories() {
+  const serial=++executionStoryRequest;
+  const iteration=$('sync-iteration').value;
+  const canLoad=hasRole('qa')&&!!iteration;
+  for (const target of executionTargets) {
+    executionCaseRequests[target]++;
+    $(target+'-story').replaceChildren(new Option(canLoad?'加载需求中…':'请先选择用例迭代',''));
+    $(target+'-case').replaceChildren(new Option('先选需求',''));
+  }
+  if (!canLoad) return;
+  try {
+    const data=await request('/v1/manual-execution/iterations/'+encodeURIComponent(iteration)+'/stories');
+    if (serial!==executionStoryRequest) return;
+    for (const target of executionTargets) {
+      $(target+'-story').replaceChildren(new Option(data.stories.length?'选择需求':'当前迭代没有需求',''),
+        ...data.stories.map(row=>new Option(row.name,String(row.id))));
+    }
+  } catch(e) {
+    if (serial!==executionStoryRequest) return;
+    for (const target of executionTargets) $(target+'-story').replaceChildren(new Option(e.message,''));
+  }
+}
+async function loadExecutionCases(target) {
+  const serial=++executionCaseRequests[target];
+  const story=$(target+'-story').value;
+  const select=$(target+'-case');
+  select.replaceChildren(new Option(story?'加载用例中…':'先选需求',''));
+  if (!story) return;
+  try {
+    const data=await request('/v1/manual-execution/'+target+'/stories/'+encodeURIComponent(story)+'/cases');
+    if (serial!==executionCaseRequests[target]) return;
+    const plans={TEST:'TEST 测试',TEST_SMOKE:'测试冒烟'};
+    select.replaceChildren(new Option(data.cases.length?'选择用例':'测试冒烟及 TEST 测试中无适用用例',''),
+      ...data.cases.map(row=>new Option(`${row.name}${row.tagged?'':'（未标注端）'} · ${row.plans.map(plan=>plans[plan]).join(' / ')}`,String(row.id))));
+  } catch(e) {
+    if (serial===executionCaseRequests[target]) select.replaceChildren(new Option(e.message,''));
+  }
+}
+
+const executionQueues={app:{rows:[],running:false},ego:{rows:[],running:false}};
+function updateExecutionButtons(target) {
+  const queue=executionQueues[target];
+  const disabled=!hasRole('qa')||queue.running;
+  $(target+'-run').disabled=disabled;
+  $(target+'-add').disabled=disabled;
+  $(target+'-batch').disabled=disabled||!queue.rows.some(row=>row.pending);
+}
+function executionItem(target) {
+  const story=$(target+'-story'), selectedCase=$(target+'-case');
+  const body={story_id:Number(story.value),case_id:Number(selectedCase.value)};
+  if ($(target+'-defect').value) body.defect_id=Number($(target+'-defect').value);
+  if (target==='app') {
+    body.udid=$('app-udid').value.trim();
+    body.package=$('app-package').value.trim();
+  }
+  return {
+    body,
+    title:story.selectedOptions[0].text+' / '+selectedCase.selectedOptions[0].text,
+    resource:target==='app'?body.udid.toLowerCase():String(body.story_id)
+  };
+}
+async function runExecution(target, body) {
+  const data=await request('/v1/manual-execution/'+target,{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+  });
+  const labels={passed:'通过',failed:'失败',blocked:'阻塞'};
+  const recoveryLabels={retried:'已准备数据并重试',no_matching_fixture:'未找到符合条件的测试数据',
+    fixture_adapter_missing:'已查询历史数据，尚未连接测试数据环境',fixture_busy_or_restore_pending:'其他测试数据准备或恢复中',
+    fixture_retry_failed:'测试数据准备或重试失败',fixture_restore_pending:'原测试配置恢复待处理',
+    fixture_change_not_configured:'本配置未允许该项临时调整'};
+  const lines=(data.cases||[]).map(row=>
+    labels[row.status]+' · '+data.case_name+'\n'+row.actual+
+    (row.screenshots?.length?'\n截图 '+row.screenshots.join('、'):'')+
+    (row.data_recovery?'\n'+(recoveryLabels[row.data_recovery.status]||'')+
+      (row.data_recovery.history?.length?'\n历史线索 '+row.data_recovery.history.map(item=>item.title).join('、'):''):''));
+  if (data.reason==='ego_runner_failed') lines.push('Ego 执行中断，请检查本机 Ego 和模型配置。');
+  if (data.test_data_configurations?.length) lines.push('测试数据配置 '+data.test_data_configurations.join('、'));
+  return {text:[...lines,'结果目录 '+data.result_folder].join('\n'),runId:data.run_id,plans:data.plans||[],
+          resume:target==='ego'&&(data.cases||[]).some(row=>row.status==='blocked'&&row.login_required)?{...body,resume_run_id:data.run_id}:null,
+          canReportDefect:(data.cases||[]).some(row=>row.status==='failed'&&!row.test_data_missing&&row.actual),
+          canPublish:(data.cases||[]).some(row=>row.status==='passed'&&row.screenshots?.length)};
+}
+function addTmsDefectAction(output, runId) {
+  const route='/v1/manual-execution/runs/'+encodeURIComponent(runId)+'/tms-defect';
+  const panel=document.createElement('details'), entry=document.createElement('summary');
+  const status=document.createElement('p');
+  entry.textContent='通过用例平台提飞书缺陷';
+  status.setAttribute('role','status');
+  panel.append(entry,status);
+  output.append(panel);
+  panel.ontoggle=async()=>{
+    if (!panel.open||panel.querySelector('form')) return;
+    status.textContent='正在读取缺陷内容…';
+    try {
+      const draft=await request(route);
+      const form=document.createElement('form');
+      const field=(label,tag,options=[])=>{
+        const wrapper=document.createElement('label'), input=document.createElement(tag);
+        wrapper.className='field';
+        wrapper.append(label,input);
+        form.append(wrapper);
+        for (const [name,value] of options) input.add(new Option(name,value));
+        input.required=true;
+        return input;
+      };
+      const title=field('缺陷标题','input');
+      const description=field('缺陷描述','textarea');
+      title.value=draft.name;
+      title.maxLength=200;
+      description.value=draft.description;
+      description.maxLength=10000;
+      description.rows=8;
+      const level=field('严重程度','select',[['请选择',''],['阻断','BLOCKER'],['严重','CRITICAL'],['主要','MAJOR'],['轻微','MINOR']]);
+      const prob=field('复现概率','select',[['请选择',''],['必现','ALWAYS'],['较易复现','LIKELY'],['偶现','UNLIKELY']]);
+      const keyword=field('指派人姓名或邮箱','input');
+      keyword.required=false;
+      keyword.maxLength=128;
+      const search=document.createElement('button');
+      search.type='button';search.className='btn';search.textContent='查询用例平台指派人';
+      form.append(search);
+      const assignee=field('指派给','select',[['先查询指派人','']]);
+      search.onclick=async()=>{
+        if (!keyword.value.trim()) {keyword.focus();return;}
+        search.disabled=true;
+        assignee.replaceChildren(new Option('请选择指派人',''));
+        try {
+          const {users}=await request(route+'/assignees?keyword='+encodeURIComponent(keyword.value.trim()));
+          for(const user of users) assignee.add(new Option(user.name+(user.department?' · '+user.department:''),user.id));
+          status.textContent=users.length?'':'未找到匹配人员。';
+        } catch(e) {status.textContent=e.message;}
+        finally {search.disabled=false;}
+      };
+      const note=document.createElement('p');
+      note.className='help';
+      note.textContent='提交会先保存用例平台的 TEST 失败结果，再创建飞书缺陷。'+
+        (draft.screenshots.length?'已记录的截图会随用例平台执行结果上传（'+draft.screenshots.length+' 张）。':'本次执行没有截图。');
+      const submit=document.createElement('button');
+      submit.type='submit';submit.className='btn btn-primary';submit.textContent='确认提交缺陷';
+      form.append(note,submit);
+      panel.insertBefore(form,status);
+      status.textContent='';
+      form.onsubmit=async event=>{
+        event.preventDefault();
+        submit.disabled=true;
+        status.textContent='正在写回用例平台并创建飞书缺陷…';
+        try {
+          const data=await request(route,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({name:title.value,description:description.value,assignee_id:assignee.value,level:level.value,prob:prob.value})});
+          const link=document.createElement('a');
+          link.href=data.bug_url;link.textContent=data.bug_name||'查看飞书缺陷';
+          link.target='_blank';link.rel='noopener noreferrer';
+          status.replaceChildren('已创建飞书缺陷 ',link);
+          form.remove();
+          panel.ontoggle=null;
+        } catch(e) {status.textContent=e.message;submit.disabled=false;}
+      };
+    } catch(e) {status.textContent=e.message;}
+  };
+}
+function renderExecutionResult(output,result) {
+  output.textContent=result.text;
+  if (!result.runId) return;
+  if(result.resume){
+    const resume=document.createElement('button'), status=document.createElement('span');
+    resume.type='button';resume.className='btn btn-primary';resume.textContent='已登录，继续用例';
+    status.setAttribute('role','status');
+    output.append(document.createElement('br'),resume,' ',status);
+    resume.onclick=async()=>{
+      resume.disabled=true;status.textContent='正在继续原用例…';
+      try{renderExecutionResult(output,await runExecution('ego',result.resume));}
+      catch(e){status.textContent=e.message;resume.disabled=false;}
+    };
+  }
+  if (result.canReportDefect) addTmsDefectAction(output,result.runId);
+  if (result.canPublish) {
+    const publish=document.createElement('button'), status=document.createElement('span');
+    publish.type='button';publish.className='btn btn-primary';publish.textContent='回写用例平台';
+    status.setAttribute('role','status');
+    output.append(document.createElement('br'),publish,' ',status);
+    const choices=document.createElement('span');
+    for(const plan of (result.plans||[])) {
+      const label=document.createElement('label'), input=document.createElement('input');
+      input.type='checkbox';input.value=plan;input.checked=true;
+      label.append(input,plan==='TEST_SMOKE'?'测试冒烟':'TEST 测试');choices.append(label);
+    }
+    output.insertBefore(choices,publish);
+    publish.onclick=async()=>{
+      publish.disabled=true;
+      try {
+        const plans=[...choices.querySelectorAll('input:checked')].map(input=>input.value);
+        if((result.plans||[]).length&&!plans.length) throw new Error('请选择回写计划');
+        const data=await request('/v1/manual-execution/runs/'+result.runId+'/publish',
+          {method:'POST',...(plans.length?{headers:{'Content-Type':'application/json'},body:JSON.stringify({plan_types:plans})}:{})});
+        status.textContent='已核对用例平台回写，共 '+data.receipts.length+' 个执行计划';
+      } catch(e) {status.textContent=e.message;publish.disabled=false;}
+    };
+  }
+  const open=document.createElement('button');
+  open.type='button';open.className='btn';open.textContent='飞书通知';
+  output.append(document.createElement('br'),open);
+  const url='/v1/manual-execution/runs/'+result.runId+'/notification';
+  open.onclick=async()=>{
+    open.disabled=true;
+    try {
+      const recipients=await request(url);
+      const info=document.createElement('p');
+      info.textContent=recipients.testing.length?'测试负责人 '+recipients.testing.join('、'):'用例平台未配置可接收飞书通知的测试负责人';
+      const send=document.createElement('button'), status=document.createElement('p');
+      send.type='button';send.className='btn btn-primary';send.textContent='发送给测试负责人';
+      send.disabled=!recipients.testing.length;
+      output.append(info,send,status);
+      open.remove();
+      send.onclick=async()=>{
+        send.disabled=true;
+        try {
+          const data=await request(url,{method:'POST'});
+          status.textContent=`已发送 ${data.sent}/${data.total} 人`;
+          send.disabled=data.sent===data.total;
+        } catch(e) {status.textContent=e.message;send.disabled=false;}
+      };
+    } catch(e) {output.append(document.createTextNode(e.message));open.disabled=false;}
+  };
+}
+async function runExecutionBatch(target) {
+  const queue=executionQueues[target];
+  const waiting=queue.rows.filter(row=>row.pending);
+  const active=new Map();
+  while (waiting.length||active.size) {
+    while (active.size<3) {
+      const index=waiting.findIndex(row=>!active.has(row.resource));
+      if (index===-1) break;
+      const [row]=waiting.splice(index,1);
+      row.pending=false;
+      row.remove.hidden=true;
+      row.output.textContent='执行中…';
+      const job=runExecution(target,row.body).then(
+        result=>renderExecutionResult(row.output,result),
+        error=>{row.output.textContent=error.message}
+      ).finally(()=>active.delete(row.resource));
+      active.set(row.resource,job);
+    }
+    if (active.size) await Promise.race(active.values());
+  }
+}
+for (const target of executionTargets) {
+  const queue=executionQueues[target];
+  const form=$(target+'-run-form');
+  $(target+'-story').onchange=()=>loadExecutionCases(target);
+  $(target+'-add').onclick=()=>{
+    if (!hasRole('qa')||queue.running||!form.reportValidity()) return;
+    const item=executionItem(target);
+    if (queue.rows.some(row=>row.pending&&row.resource===item.resource&&row.body.story_id===item.body.story_id&&row.body.case_id===item.body.case_id&&row.body.defect_id===item.body.defect_id)) {
+      $(target+'-output').textContent='该用例已加入批次。';
+      return;
+    }
+    const element=document.createElement('li'), title=document.createElement('span');
+    const output=document.createElement('div'), remove=document.createElement('button');
+    title.textContent=item.title+(target==='app'?' · '+item.body.udid:'');
+    output.className='execution-output';
+    output.textContent='待执行';
+    output.setAttribute('role','status');
+    remove.className='btn';
+    remove.type='button';
+    remove.textContent='移除';
+    const row={...item,pending:true,output,remove};
+    remove.onclick=()=>{
+      if (queue.running) return;
+      queue.rows.splice(queue.rows.indexOf(row),1);
+      element.remove();
+      updateExecutionButtons(target);
+    };
+    element.append(title,' ',remove,output);
+    $(target+'-queue').append(element);
+    queue.rows.push(row);
+    $(target+'-output').textContent='';
+    updateExecutionButtons(target);
+  };
+  $(target+'-batch').onclick=async()=>{
+    if ($(target+'-batch').disabled) return;
+    queue.running=true;
+    updateExecutionButtons(target);
+    $(target+'-output').textContent='批次执行中，请保持当前页面开启。';
+    try {
+      await runExecutionBatch(target);
+      $(target+'-output').textContent='批次执行结束。';
+    } finally {
+      queue.running=false;
+      updateExecutionButtons(target);
+    }
+  };
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if ($(target+'-run').disabled) return;
+    const output=$(target+'-output');
+    const {body}=executionItem(target);
+    queue.running=true;
+    updateExecutionButtons(target);
+    output.textContent='正在执行，请保持当前页面开启。';
+    try {
+      renderExecutionResult(output,await runExecution(target,body));
+    } catch(e) {
+      output.textContent=e.message;
+    } finally {
+      queue.running=false;
+      updateExecutionButtons(target);
+    }
+  };
+}
+$('watch').onclick=async()=>{if($('watch').disabled)return;$('watch').disabled=true;try{
+  const body={project_id:$('line-select').value,root_url:$('root').value.trim(),iteration:$('iteration').value.trim(),
+    design_urls:$('design').value.split(',').map(x=>x.trim()).filter(Boolean),git_ref:$('ref').value.trim(),
+    kind:'read',platform_backend:'tms'};
+  const data=await request('/v1/iteration-watches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  message(data.created?'迭代读取配置已保存':'该迭代已有读取配置');refreshWatches()}
+  catch(e){message(e.message)}finally{$('watch').disabled=false}};
+async function refreshWatches(){const project=$('line-select').value;if(!project)return;
+  try{const data=await request('/v1/iteration-watches?project_id='+encodeURIComponent(project));$('watches').replaceChildren();
+    for(const watch of data.watches){const tr=document.createElement('tr');for(const value of [watch.iteration,watch.last_iteration||'待扫描',watch.last_error_code|| (watch.active?'已配置':'已暂停')]){
+      const td=document.createElement('td');td.textContent=value;tr.append(td)}
+      const cell=document.createElement('td');const button=document.createElement('button');button.textContent=watch.active?'暂停':'继续';
+      button.onclick=async()=>{try{await request('/v1/iteration-watches/'+watch.watch_id,{method:'PATCH',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({active:!watch.active,expected_state_version:watch.state_version})});refreshWatches()}catch(e){message(e.message)}};
+      cell.append(button);tr.append(cell);$('watches').append(tr)}showEmptyRow($('watches'),'当前业务线暂无读取配置')}catch(e){message(e.message)}}
+$('refresh').onclick=()=>{checkReadiness();loadCatalog();refresh()};
+$('token').onkeydown=event=>{if(event.key==='Enter')$('connect').click()};
+async function connectWorkbench(token) {
+  if ($('connect').disabled) return;
+  if (!token) {
+    message('请输入本地管理令牌。');
+    return;
+  }
+  $('connect').disabled=true;
+  try {
+    if (!await checkReadiness(token)) return;
+    setConnectedToken(token);
+    $('token').value='';
+    message('');
+    await Promise.all([loadCatalog(),loadSyncSettings()]);
+  } finally {
+    $('connect').disabled=false;
+  }
+}
+$('connect').onclick=()=>connectWorkbench($('token').value.trim()||connectedToken);
+$('disconnect').onclick=async()=>{
+  try {
+    if (feishuMember) await request('/auth/logout',{method:'POST'});
+    feishuMember=null;
+    setConnectedToken('');
+    window.location.reload();
+  } catch(e) { message(e.message); }
+};
+
+async function initializeLogin() {
+  renderAccess();
+  try {
+    const response=await fetch('/auth/session',{cache:'no-store'});
+    if (!response.ok) throw Error('读取登录状态失败');
+    const data=await response.json();
+    feishuMember=data.member;
+    $('feishu-login').hidden=!data.feishu_enabled||!!feishuMember;
+    $('local-login').hidden=!data.local_token_enabled||!!feishuMember;
+    $('local-login').open=!data.feishu_enabled;
+    $('identity-status').textContent=feishuMember?feishuMember.name+' · '+roleNames[feishuMember.role]:
+      data.feishu_enabled?'请使用飞书企业账号登录。':'飞书企业登录尚未配置。';
+    if (feishuMember) {
+      rememberToken('');
+      renderAccess();
+      await Promise.all([checkReadiness(),loadCatalog(),loadSyncSettings()]);
+    } else if (data.local_token_enabled) {
+      const savedToken=rememberedToken();
+      if (savedToken) await connectWorkbench(savedToken);
+    }
+  } catch(e) {
+    $('identity-status').textContent=e.message;
+  }
+}
+function updateNavigation() {
+  const parentAnchors={'#top':'#workspace','#tms-credentials':'#workspace',
+    '#requirement-updates':'#cases','#iteration-workspace':'#collaboration','#reading':'#workspace'};
+  const anchor=parentAnchors[location.hash]||location.hash||'#workspace';
+  for (const link of document.querySelectorAll('.side-nav a')) {
+    if (link.hash===anchor) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('hashchange',updateNavigation);
+updateNavigation();
+let qaScanBusy=false, qaScanEnabled=false, qaScanVersion=0, qaScanPoll;
+const upgradedQAScopes=new Set();
+function qaReviewScope(){
+  const name=$('sync-iteration').selectedOptions[0]?.textContent||'';
+  const iteration=name.match(/(?:^|\D)(20\d{6})(?!\d)/)?.[1]||$('iteration').value.trim();
+  const line_key=$('line-select').value;
+  return line_key&&/^20\d{6}$/.test(iteration)?{line_key,iteration,branch_iteration:$('branch-iteration').value.trim()||null}:null;
+}
+function sameQAReviewScope(a,b){
+  return a&&b&&a.line_key===b.line_key&&a.iteration===b.iteration&&a.branch_iteration===b.branch_iteration;
+}
+function renderQAReview(result, commits){
+  const key=JSON.stringify([result?.review_scope,result?.checked_at,commits]);
+  if(key===displayedQAMatch) return;
+  const select=$('review-requirement'), previous=select.value;
+  resetReviewMatch(!commits);
+  displayedQAMatch=key;
+  if(!commits) return;
+  const repos=commits.repositories||[];
+  const options=[];
+  for(const repo of repos) for(const row of repo.matches){
+    const value=JSON.stringify([row.story_id,repo.repository]);
+    qaReviewMatches.set(value,{story_id:row.story_id,repository:repo.repository,iteration:commits.iteration,
+      branch_iteration:commits.branch_iteration,requirement_title:row.title});
+    options.push(new Option(row.title+' · '+repo.repository,value));
+  }
+  select.replaceChildren(new Option(options.length?'请选择需求和仓库':'没有匹配到可审查的提交',''),...options);
+  if(qaReviewMatches.has(previous)) select.value=previous;
+  const statusNames={selected:'已核对',missing:'无迭代分支',ambiguous:'有多个迭代分支',error:'读取失败'};
+  $('review-match-status').textContent=commits.error||repos.map(repo=>`${repo.repository} ${statusNames[repo.status]}${repo.status==='selected'?'（'+repo.matches.length+' 条）':''}`).join(' · ');
+  updateReviewButton();
+}
+function updateQAScanButtons() {
+  const selected=!!$('sync-iteration').value;
+  const canSchedule=selected&&hasRole('admin')&&!qaScanBusy;
+  $('qa-scan-date').disabled=!canSchedule;
+  $('qa-scan-save').disabled=!canSchedule;
+  $('qa-scan-stop').disabled=!canSchedule||!qaScanEnabled;
+  $('qa-scan-now').disabled=!selected||!hasRole('qa')||qaScanBusy;
+}
+function renderQAScan(data, includeDate) {
+  qaScanEnabled=!!data.start_date;
+  if (includeDate) $('qa-scan-date').value=data.start_date||'';
+  $('qa-scan-schedule').textContent=qaScanEnabled?
+    '下次扫描（北京时间） '+data.next_scan.replace('T',' ').slice(0,16):'定时扫描未开启';
+  const result=data.last_result;
+  const commits=sameQAReviewScope(result?.review_scope,qaReviewScope())?result.commits:null;
+  renderQAReview(result,commits);
+  const stories=$('qa-scan-stories');
+  stories.replaceChildren();
+  stories.hidden=!result?.stories?.length;
+  $('qa-scan-result').textContent=!result?'':result.error||
+    `${result.checked_at.slice(0,16).replace('T',' ')} · ${result.source==='manual'?'手动':'定时'}扫描 · ${result.stories.length}/${result.total} 项处于 QA 测试`+
+    (result.unknown?`（${result.unknown} 项节点未同步）`:'');
+  for (const row of result?.stories||[]) {
+    const item=document.createElement('li');
+    item.textContent=row.name+' · '+row.state;
+    if(commits?.repositories){
+      const matches=commits.repositories.filter(repo=>repo.matches.some(match=>match.story_id===row.id));
+      item.textContent+=' · '+(matches.length?matches.map(repo=>repo.repository).join('、'):
+        commits.unmapped_stories.includes(row.id)?'飞书需求标题未唯一匹配':'已读取的仓库未匹配提交');
+    }
+    stories.append(item);
+  }
+  updateQAScanButtons();
+}
+async function readQAScan(includeDate=false) {
+  clearTimeout(qaScanPoll);
+  const iteration=$('sync-iteration').value;
+  const version=++qaScanVersion;
+  if (includeDate) {
+    renderQAScan({},true);
+    if (!iteration) $('qa-scan-schedule').textContent='请先选择用例迭代';
+  }
+  if (!hasRole('qa')||!iteration) return;
+  try {
+    const data=await request('/v1/qa-scan/'+iteration);
+    if (version!==qaScanVersion) return;
+    renderQAScan(data,includeDate);
+    const scope=qaReviewScope(), key=JSON.stringify([iteration,scope]);
+    if(scope&&data.last_result?.stories?.length&&!sameQAReviewScope(data.last_result.review_scope,scope)&&!upgradedQAScopes.has(key)&&!qaScanBusy){
+      upgradedQAScopes.add(key);
+      await changeQAScan('scan');
+    }
+  } catch(e) {
+    if (version===qaScanVersion) $('qa-scan-result').textContent=e.message;
+  } finally {
+    if (version===qaScanVersion&&qaScanEnabled) qaScanPoll=setTimeout(readQAScan,20000);
+  }
+}
+function refreshIterationViews() {
+  resetReviewMatch();
+  return Promise.all([loadExecutionStories(),readQAScan(true)]);
+}
+async function changeQAScan(action, date) {
+  const iteration=$('sync-iteration').value;
+  if (qaScanBusy) return;
+  qaScanBusy=true;
+  ++qaScanVersion;
+  updateQAScanButtons();
+  const manual=action==='scan';
+  const scope=qaReviewScope();
+  if (manual) $('qa-scan-result').textContent=scope?'正在扫描 QA 节点并匹配各仓库提交…':'正在扫描 QA 节点…';
+  try {
+    const options={method:manual?'POST':'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(manual?scope:{start_date:date,review_scope:scope})};
+    const data=await request('/v1/qa-scan/'+iteration+'/'+action,options);
+    if (iteration===$('sync-iteration').value) renderQAScan(data,!manual);
+  } catch(e) {
+    if (iteration===$('sync-iteration').value) $('qa-scan-result').textContent=e.message;
+  } finally {
+    qaScanBusy=false;
+    updateQAScanButtons();
+    clearTimeout(qaScanPoll);
+    if(qaScanEnabled) qaScanPoll=setTimeout(readQAScan,20000);
+  }
+}
+$('qa-scan-save').onclick=()=>{
+  const date=$('qa-scan-date').value;
+  if (date) changeQAScan('schedule',date);
+  else $('qa-scan-result').textContent='请选择启动日期';
+};
+$('qa-scan-stop').onclick=()=>changeQAScan('schedule',null);
+$('qa-scan-now').onclick=()=>changeQAScan('scan');
+
+let knowledgePage=1, knowledgeListRequest=0;
+async function loadKnowledge(showEntries=false) {
+  if (!hasRole('qa')) return;
+  const status=$('knowledge-status');
+  const serial=showEntries?++knowledgeListRequest:null;
+  try {
+    const query=new URLSearchParams();
+    if (showEntries) {
+      query.set('page',String(knowledgePage));
+      if ($('knowledge-filter').value) query.set('kind',$('knowledge-filter').value);
+    }
+    const data=await request('/v1/test-knowledge?'+query);
+    if (showEntries&&serial!==knowledgeListRequest) return;
+    for (const target of executionTargets) {
+      const select=$(target+'-defect'), previous=select.value;
+      select.replaceChildren(new Option('不关联',''),...data.defects.map(row=>new Option(row.title+(row.case_id?' · 需求 '+row.story_id+' / 用例 '+row.case_id+' / '+row.executor:''),String(row.id))));
+      if (data.defects.some(row=>String(row.id)===previous)) select.value=previous;
+    }
+    if (!showEntries) return;
+    $('knowledge-browser').hidden=false;
+    const pages=Math.max(1,Math.ceil(data.total/data.page_size));
+    $('knowledge-page').textContent='第 '+data.page+' / '+pages+' 页，共 '+data.total+' 条';
+    $('knowledge-prev').disabled=data.page<=1;
+    $('knowledge-next').disabled=data.page>=pages;
+    const list=$('knowledge-entries');
+    list.replaceChildren();
+    const labels={rule:'业务规则',defect:'缺陷',case:'历史用例'};
+    for (const row of data.entries) {
+      const item=document.createElement('li');
+      const details=document.createElement('details'), title=document.createElement('summary');
+      title.textContent=labels[row.kind]+' · '+row.title;
+      details.append(title);
+      if (row.source) {
+        const source=document.createElement('p');
+        source.className='help';source.textContent='来源 · '+row.source;details.append(source);
+      }
+      const content=document.createElement('div');
+      content.className='execution-output';
+      content.textContent=row.content;
+      if (row.kind==='case') {
+        try {
+          const saved=JSON.parse(row.content);
+          content.textContent=JSON.stringify(saved,null,2);
+        } catch {}
+      }
+      details.append(content);
+      if (row.kind==='defect') {
+        const button=document.createElement('button');
+        button.type='button';button.className='btn';button.textContent='查看回归记录';
+        button.onclick=async()=>{
+          try {
+            const result=await request('/v1/test-knowledge/defects/'+row.id+'/regression');
+            showDetail(result);
+          } catch(e) {status.textContent=e.message;}
+        };
+        details.append(button);
+      }
+      item.append(details);
+      list.append(item);
+    }
+    if (!data.entries.length) status.textContent='知识库暂无条目';
+  } catch(e) { status.textContent=e.message; }
+}
+$('knowledge-list').onclick=()=>loadKnowledge(true);
+$('knowledge-filter').onchange=()=>{knowledgePage=1;loadKnowledge(true);};
+$('knowledge-prev').onclick=()=>{if (knowledgePage>1) {knowledgePage--;loadKnowledge(true);}};
+$('knowledge-next').onclick=()=>{knowledgePage++;loadKnowledge(true);};
+$('knowledge-import').onclick=async()=>{
+  const button=$('knowledge-import'), status=$('knowledge-status'), iteration=$('sync-iteration').value;
+  if (!iteration) {status.textContent='请先在配置区选择用例迭代';return;}
+  button.disabled=true;
+  status.textContent='正在导入平台用例…';
+  try {
+    const result=await request('/v1/test-knowledge/import-tms/'+iteration,{method:'POST'});
+    await loadKnowledge(true);
+    status.textContent=`已导入或更新 ${result.imported} 条用例`+
+      (result.unreadable_stories?`，${result.unreadable_stories} 项需求读取失败`:'');
+  } catch(e) {status.textContent=e.message;}
+  finally {button.disabled=false;}
+};
+$('knowledge-form').onsubmit=async event=>{
+  event.preventDefault();
+  const button=$('knowledge-save'), status=$('knowledge-status');
+  if (button.disabled) return;
+  button.disabled=true;
+  try {
+    const body=Object.fromEntries(['kind','title','content','source'].map(key=>[key,$('knowledge-'+key).value.trim()]));
+    await request('/v1/test-knowledge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    $('knowledge-form').reset();
+    status.textContent='已保存';
+    await loadKnowledge(true);
+  } catch(e) {status.textContent=e.message;}
+  finally {button.disabled=!hasRole('qa');}
+};
+let explorationActive=false;
+$('run-exploration').onclick=async()=>{
+  const button=$('run-exploration'), status=$('exploration-status'), body=reviewInput();
+  if (!body.requirement_title) {status.textContent='请先核对提交并选择需求。';return;}
+  body.target=$('exploration-target').value;
+  if (body.target==='app') {
+    body.udid=$('app-udid').value.trim();
+    body.package=$('app-package').value.trim();
+    if (!body.udid||!body.package) {status.textContent='请先在模拟器执行区填写设备 ID 和 TEST App 包名。';return;}
+  }
+  explorationActive=true;
+  button.disabled=true;
+  status.textContent='正在分析需求与提交，并在 TEST 环境验证关联场景…';
+  try {
+    const result=await request('/v1/business-lines/'+encodeURIComponent($('line-select').value)+'/exploratory-tests',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+    });
+    const labels={passed:'通过',failed:'失败',blocked:'阻塞'};
+    const lines=result.cases.map(item=>[
+      labels[item.status]+' · '+item.case_name,
+      '影响点 '+item.impact,'代码 '+item.path,'前置条件 '+item.precondition_name,
+      '步骤 '+item.action_name,'预期 '+item.expected_name,'实际 '+item.actual,
+      ...(item.screenshots.length?['截图 '+item.screenshots.join('、')]:[])
+    ].join('\n'));
+    status.textContent=result.cases.length
+      ?Object.entries(labels).map(([key,label])=>label+' '+result.cases.filter(row=>row.status===key).length).join(' · ')
+      :'未找到有足够证据、可在所选端验证的关联场景。';
+    showDetail(['分析使用的提交 '+result.commit_sha,'结果目录 '+result.result_folder,
+      ...lines,...result.notes].join('\n\n'));
+  } catch(e) {status.textContent=e.message;}
+  finally {explorationActive=false;button.disabled=!hasRole('qa');}
+};
+$('draft-automation').onclick=async()=>{
+  const button=$('draft-automation'), status=$('automation-status'), body=reviewInput();
+  if (!body.requirement_title) {status.textContent='请先核对提交并选择需求';return;}
+  const target=$('automation-target').value==='app'?'app':'ego';
+  const stories=Array.from($(target+'-story').options).filter(option=>option.value&&option.text===body.requirement_title);
+  if (stories.length===1) body.story_id=Number(stories[0].value);
+  body.ui_target=$('automation-target').value;
+  button.disabled=true;
+  status.textContent='正在生成测试脚本…';
+  try {
+    const result=await request('/v1/business-lines/'+encodeURIComponent($('line-select').value)+'/automation-draft',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+    });
+    const sections=[['单元测试',result.unit],['UI 自动化',result.ui]];
+    showDetail(sections.map(([title,items])=>title+'\n'+items.map(item=>item.path+'\n'+item.code).join('\n\n')).join('\n\n')
+      +'\n\n注意事项\n'+result.notes.join('\n'));
+    status.textContent=`生成 ${result.unit.length} 个单测脚本、${result.ui.length} 个 UI 脚本`;
+  } catch(e) {status.textContent=e.message;}
+  finally {button.disabled=!hasRole('qa');}
+};
+setInterval(()=>{if (qaScanEnabled&&!qaScanBusy&&!document.hidden) readQAScan();},30000);
+initializeLogin();
+</script>
+<script src="/project-schedule.js"></script>
+</body>
+</html>

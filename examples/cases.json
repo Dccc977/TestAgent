@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "case_id": "TC-LOGIN-001",
+      "module": "密码登录",
+      "title": "未锁定账号密码正确时登录成功并清空失败次数",
+      "precondition": "Account.failed_attempts=2，locked_until=0",
+      "steps": ["调用 password_login(account, password_matches=True, now=1000)"],
+      "expected": "返回 {ok: true}，failed_attempts 变为 0，locked_until 保持 0",
+      "priority": "P0",
+      "smoke": true,
+      "type": "功能",
+      "related_req": "PRD 2.2 密码登录：正确密码登录成功",
+      "related_code": ["login.py"]
+    },
+    {
+      "case_id": "TC-LOGIN-002",
+      "module": "密码登录",
+      "title": "第 5 次错误密码后账号锁定 15 分钟",
+      "precondition": "Account.failed_attempts=4，locked_until=0",
+      "steps": ["调用 password_login(account, password_matches=False, now=1000)"],
+      "expected": "返回 {ok: false, reason: bad_password}，failed_attempts 变为 5，locked_until 变为 1900",
+      "priority": "P0",
+      "smoke": true,
+      "type": "异常",
+      "related_req": "PRD 4：连续 5 次密码错误后锁定 15 分钟",
+      "related_code": ["login.py"]
+    },
+    {
+      "case_id": "TC-LOGIN-003",
+      "module": "密码登录",
+      "title": "锁定到期的精确边界允许重新登录",
+      "precondition": "Account.failed_attempts=5，locked_until=1900",
+      "steps": ["调用 password_login(account, password_matches=True, now=1900)"],
+      "expected": "返回 {ok: true}，failed_attempts 与 locked_until 均清零",
+      "priority": "P1",
+      "smoke": false,
+      "type": "边界",
+      "related_req": "PRD 4：账号锁定 15 分钟，到期解除锁定",
+      "related_code": ["login.py"]
+    },
+    {
+      "case_id": "TC-LOGIN-004",
+      "module": "密码登录",
+      "title": "锁定期间即使密码正确也拒绝登录",
+      "precondition": "Account.failed_attempts=5，locked_until=1900",
+      "steps": ["调用 password_login(account, password_matches=True, now=1899)"],
+      "expected": "返回 {ok: false, reason: locked, remaining_seconds: 1}，账号失败次数和锁定截止时间不变",
+      "priority": "P0",
+      "smoke": true,
+      "type": "安全",
+      "related_req": "PRD 4 与 5：锁定期间禁止登录并展示剩余锁定时间",
+      "related_code": ["login.py"]
+    }
+  ]
+}
